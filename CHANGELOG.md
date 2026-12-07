@@ -78,3 +78,8 @@ Found by the external audit of 2026-12-07 (`docs/EXTERNAL-AUDIT-2026-12-07.md`).
 - The course video must be a web address the player supports; link icons accept class names only;
   the student view switches to the first gradebook role; announcement links open with
   `rel="noopener noreferrer"`; ids read from the address are parsed as numbers.
+- The course video must start with `http://` or `https://` on the course page too: a value stored
+  by core's course edit form or a restore skipped the options form's check, and `ftp://` or a
+  scheme-less address reached the player.
+- Privacy: a contact whose stored description is not text no longer stops the export, and a negative
+  number in the stored contacts list is no user id.

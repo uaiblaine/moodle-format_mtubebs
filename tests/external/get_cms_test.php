@@ -262,6 +262,119 @@ final class get_cms_test extends \advanced_testcase {
     }
 
     /**
+     * A course with a parent section holding a subsection module that has one page inside.
+     *
+     * @return array [the course, the learner, the page's cmid, the subsection module's cmid]
+     */
+    private function subsection_fixture(): array {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'mtubebs', 'numsections' => 2]);
+        $module = $generator->create_module('subsection', ['course' => $course->id, 'section' => 2, 'name' => 'Sub']);
+        $delegated = get_fast_modinfo($course->id)->get_cm($module->cmid)->get_delegated_section_info();
+        $page = $generator->create_module('page', ['course' => $course->id, 'section' => $delegated->section, 'name' => 'Inner']);
+        $student = $generator->create_and_enrol($course, 'student');
+        return [$course, $student, (int) $page->cmid, (int) $module->cmid];
+    }
+
+    /**
+     * An activity in a subsection whose parent section is hidden is not listed, nor is the parent's name.
+     *
+     * The subsection module is shown again inside the hidden section. Core's section_info::uservisible of the
+     * delegated section already follows its parent (section_info::check_delegated_uservisible()), so this pins
+     * that core fact for the search. The control in the same method: with the parent shown the page is listed
+     * under "Parent / Sub".
+     */
+    public function test_an_activity_in_a_subsection_of_a_hidden_section_is_not_listed(): void {
+        global $DB;
+        [$course, $student, $pageid, $moduleid] = $this->subsection_fixture();
+        $DB->set_field('course_sections', 'name', 'Parent', ['course' => $course->id, 'section' => 2]);
+        \core_courseformat\formatactions::section($course->id)->set_visibility(
+            get_fast_modinfo($course->id)->get_section_info(2),
+            false
+        );
+        \core_courseformat\formatactions::cm($course->id)->set_visibility($moduleid, 1);
+
+        $this->setUser($student);
+        $modinfo = get_fast_modinfo($course->id);
+        $this->assertFalse($modinfo->get_section_info(2)->uservisible);
+        $this->assertTrue($modinfo->get_cm($moduleid)->uservisible);
+        $this->assertFalse($modinfo->get_cm($moduleid)->get_delegated_section_info()->uservisible);
+        $this->assertArrayNotHasKey($pageid, $this->rows((int) $course->id));
+
+        \core_courseformat\formatactions::section($course->id)->set_visibility(
+            get_fast_modinfo($course->id)->get_section_info(2),
+            true
+        );
+        $rows = $this->rows((int) $course->id);
+        $this->assertArrayHasKey($pageid, $rows);
+        $this->assertSame('Parent / Sub', $rows[$pageid]['sectionname']);
+    }
+
+    /**
+     * An activity in a subsection whose parent section is restricted for the learner is not listed.
+     *
+     * The control in the same method: once the date condition is met the page is listed.
+     */
+    public function test_an_activity_in_a_subsection_of_a_restricted_section_is_not_listed(): void {
+        global $DB;
+        [$course, $student, $pageid, $moduleid] = $this->subsection_fixture();
+        $restrict = function (int $time) use ($DB, $course): void {
+            $DB->set_field(
+                'course_sections',
+                'availability',
+                json_encode(\core_availability\tree::get_root_json(
+                    [\availability_date\condition::get_json('>=', $time)],
+                    \core_availability\tree::OP_AND,
+                    true
+                )),
+                ['course' => $course->id, 'section' => 2]
+            );
+            rebuild_course_cache($course->id, true);
+        };
+
+        $restrict(time() + DAYSECS);
+        $this->setUser($student);
+        $modinfo = get_fast_modinfo($course->id);
+        $this->assertFalse($modinfo->get_section_info(2)->uservisible);
+        $this->assertFalse($modinfo->get_cm($moduleid)->get_delegated_section_info()->uservisible);
+        $this->assertArrayNotHasKey($pageid, $this->rows((int) $course->id));
+
+        $restrict(time() - DAYSECS);
+        $this->assertArrayHasKey($pageid, $this->rows((int) $course->id));
+    }
+
+    /**
+     * An activity in a subsection whose module is hidden from the learner, or being deleted, is not listed.
+     *
+     * The delegated section is made visible on its own; core follows the module's own state for it (pinned here).
+     * The control in the same method: the module shown and kept makes the page listed.
+     */
+    public function test_an_activity_in_a_subsection_that_is_hidden_or_deleted_is_not_listed(): void {
+        global $DB;
+        [$course, $student, $pageid, $moduleid] = $this->subsection_fixture();
+        $delegated = get_fast_modinfo($course->id)->get_cm($moduleid)->get_delegated_section_info();
+
+        $DB->set_field('course_modules', 'visible', 0, ['id' => $moduleid]);
+        $DB->set_field('course_sections', 'visible', 1, ['id' => $delegated->id]);
+        rebuild_course_cache($course->id, true);
+        $this->setUser($student);
+        $modinfo = get_fast_modinfo($course->id);
+        $this->assertFalse($modinfo->get_cm($moduleid)->uservisible);
+        $this->assertFalse($modinfo->get_cm($moduleid)->get_delegated_section_info()->uservisible);
+        $this->assertArrayNotHasKey($pageid, $this->rows((int) $course->id));
+
+        $DB->set_field('course_modules', 'visible', 1, ['id' => $moduleid]);
+        $DB->set_field('course_modules', 'deletioninprogress', 1, ['id' => $moduleid]);
+        rebuild_course_cache($course->id, true);
+        $this->assertFalse(get_fast_modinfo($course->id)->get_cm($moduleid)->get_delegated_section_info()->uservisible);
+        $this->assertArrayNotHasKey($pageid, $this->rows((int) $course->id));
+
+        $DB->set_field('course_modules', 'deletioninprogress', 0, ['id' => $moduleid]);
+        rebuild_course_cache($course->id, true);
+        $this->assertArrayHasKey($pageid, $this->rows((int) $course->id));
+    }
+
+    /**
      * A row the learner cannot open carries no address; the open row beside it (control) keeps its own.
      */
     public function test_a_restricted_row_carries_no_url(): void {

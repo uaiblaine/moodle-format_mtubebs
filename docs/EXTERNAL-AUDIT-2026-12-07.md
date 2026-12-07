@@ -57,3 +57,17 @@ check refuses it; a test now drives that state.
 - With "Show grade" off, a pass or fail state that comes from the activity's completion stays: core's
   course page shows the same completion state to the learner.
 - The paid sibling `format_mtube` shares most of this code: each finding is to be checked there.
+
+## 5. Residual points of the follow-up check
+
+A follow-up check of the fixes raised three points:
+
+- **Activity in a subsection of a hidden or restricted section (SEC-04): refuted on 5.3.2.**
+  - In every state, the learner's delegated section has `uservisible` false: the parent hidden or restricted, the subsection module hidden or being deleted, and a subsection module shown again inside a hidden section, with and without `allowstealth`.
+  - Only the format's `is_section_visible()` answers true there, and that is the fact `#subsections` reads.
+  - The search already skips on the activity's own section. No parent guard was added, because its gate would redden nothing.
+  - Three tests pin core's answer. Two of them redden with gate G3.
+- **Course video scheme: confirmed.** A value written by core's course edit form or by a restore skipped the options form's `^https?://` rule. `format.php` now requires it too (gate R2a).
+- **Malformed stored contacts in the privacy provider: confirmed, low.**
+  - A non-scalar description raised a warning in the export (R3a).
+  - A negative stored id was reported as a user (R3b).

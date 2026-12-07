@@ -218,7 +218,9 @@ class provider implements
                 if (self::entry_userid($contact) !== $userid) {
                     continue;
                 }
-                $description = is_array($contact) ? (string) ($contact['description'] ?? '') : '';
+                $description = is_array($contact) && is_scalar($contact['description'] ?? null)
+                    ? (string) $contact['description']
+                    : '';
                 writer::with_context($context)->export_data(
                     [get_string('privacy:path:coursecontacts', 'format_mtubebs')],
                     (object) [
@@ -379,13 +381,15 @@ class provider implements
      * The user id an entry of the stored list names.
      *
      * @param mixed $entry One stored entry.
-     * @return int The user id, 0 when it names none.
+     * @return int The user id, 0 when it names none or names a number that is no user id.
      */
     private static function entry_userid($entry): int {
         if (is_array($entry) && array_key_exists('userid', $entry)) {
-            return is_scalar($entry['userid']) ? (int) $entry['userid'] : 0;
+            $userid = is_scalar($entry['userid']) ? (int) $entry['userid'] : 0;
+        } else {
+            $userid = is_numeric($entry) ? (int) $entry : 0;
         }
-        return is_numeric($entry) ? (int) $entry : 0;
+        return $userid > 0 ? $userid : 0;
     }
 
     /**
