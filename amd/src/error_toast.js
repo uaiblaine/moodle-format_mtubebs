@@ -28,6 +28,54 @@ import {getString} from 'core/str';
 const WARNING_ERROR_CODE = 'invalidparameter';
 
 /**
+ * The message a jQuery AJAX transport failure carries (e.g. POST too large), which rejects with a jqXHR,
+ * not a Moodle exception.
+ *
+ * @param {Object} error The jqXHR-like rejection, with a numeric status.
+ * @returns {Promise<string|null>} The message to show, or null when the failure names none.
+ */
+const transportMessage = async(error) => {
+    const responseText = (error.responseText || '').trim();
+    if (responseText) {
+        try {
+            const parsed = JSON.parse(responseText);
+            const first = Array.isArray(parsed) ? parsed[0] : parsed;
+            if (first?.exception?.message) {
+                return first.exception.message;
+            }
+        } catch {
+            // Not JSON — fall through.
+        }
+    }
+    if (error.status === 413) {
+        return getString('courseimageuploaderror', 'format_mtubebs');
+    }
+    return null;
+};
+
+/**
+ * Show the first string found for an error code, trying each language component in turn.
+ *
+ * @param {string} errorcode The string identifier.
+ * @param {Array} components The components to try, in order; empty entries are skipped.
+ * @returns {Promise<boolean>} Whether a toast was shown.
+ */
+const toastFromString = async(errorcode, components) => {
+    for (const langcomponent of components) {
+        if (!langcomponent) {
+            continue;
+        }
+        try {
+            await addToast(await getString(errorcode, langcomponent), {type: 'danger'});
+            return true;
+        } catch {
+            // Try the next language component.
+        }
+    }
+    return false;
+};
+
+/**
  * Show a toast for AJAX and runtime errors instead of the debug exception modal.
  *
  * @param {Object|Error|string} error Rejection object, Error, or message string.
@@ -43,23 +91,10 @@ export const notifyError = async(error) => {
         return;
     }
 
-    // JQuery AJAX transport failures (e.g. POST too large) reject with jqXHR, not a Moodle exception.
     if (error && typeof error === 'object' && typeof error.status === 'number') {
-        const responseText = (error.responseText || '').trim();
-        if (responseText) {
-            try {
-                const parsed = JSON.parse(responseText);
-                const first = Array.isArray(parsed) ? parsed[0] : parsed;
-                if (first?.exception?.message) {
-                    await addToast(first.exception.message, {type: 'danger'});
-                    return;
-                }
-            } catch {
-                // Not JSON — fall through.
-            }
-        }
-        if (error.status === 413) {
-            await addToast(await getString('courseimageuploaderror', 'format_mtubebs'), {type: 'danger'});
+        const transport = await transportMessage(error);
+        if (transport) {
+            await addToast(transport, {type: 'danger'});
             return;
         }
     }
@@ -67,16 +102,8 @@ export const notifyError = async(error) => {
     const message = (error?.message || '').trim();
     if (message) {
         const unresolved = message.match(/^([a-z]\w*)\/(\w+)$/i);
-        if (unresolved) {
-            const [, component, errorcode] = unresolved;
-            for (const langcomponent of [component, 'error', 'core']) {
-                try {
-                    await addToast(await getString(errorcode, langcomponent), {type: 'danger'});
-                    return;
-                } catch {
-                    // Try the next language component.
-                }
-            }
+        if (unresolved && await toastFromString(unresolved[2], [unresolved[1], 'error', 'core'])) {
+            return;
         }
 
         const type = error?.errorcode === WARNING_ERROR_CODE ? 'warning' : 'danger';
@@ -84,19 +111,8 @@ export const notifyError = async(error) => {
         return;
     }
 
-    const errorcode = error?.errorcode;
-    if (errorcode) {
-        for (const langcomponent of ['error', error?.module, 'core']) {
-            if (!langcomponent) {
-                continue;
-            }
-            try {
-                await addToast(await getString(errorcode, langcomponent), {type: 'danger'});
-                return;
-            } catch {
-                // Try the next language component.
-            }
-        }
+    if (error?.errorcode && await toastFromString(error.errorcode, ['error', error?.module, 'core'])) {
+        return;
     }
 
     await addToast(await getString('error'), {type: 'danger'});

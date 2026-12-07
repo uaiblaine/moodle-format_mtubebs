@@ -38,4 +38,29 @@ class content extends \format_topics\output\courseformat\content {
         }
         return 'format_mtubebs/local/content';
     }
+
+    /**
+     * Exports the data the template needs.
+     *
+     * Outside edit mode the template (format_mtubebs/local/content) reads only sectionreturn: the
+     * sections are rendered by the client through format_mtubebs_get_section_html. Core's export
+     * builds every section and activity first (with no section in the URL, the whole course), so
+     * it is skipped there. format_topics' export registers its two modules before delegating to
+     * core, and the page keeps them. The same override is in format_mtube.
+     *
+     * @param \renderer_base $output the renderer
+     * @return \stdClass
+     */
+    public function export_for_template(\renderer_base $output) {
+        global $PAGE;
+        if ($PAGE->user_is_editing()) {
+            return parent::export_for_template($output);
+        }
+        $PAGE->requires->js_call_amd('format_topics/mutations', 'init');
+        $PAGE->requires->js_call_amd('format_topics/section', 'init');
+        // The value core's export gives: the section number on a single-section page, else the string 'null'.
+        return (object) [
+            'sectionreturn' => $this->format->get_sectionid() ? $this->format->get_sectionnum() : 'null',
+        ];
+    }
 }

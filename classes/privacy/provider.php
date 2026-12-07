@@ -52,7 +52,7 @@ class provider implements
     public static function get_metadata(collection $collection): collection {
         $collection->add_user_preference(
             self::SECTION_PREFERENCES_RESUME,
-            'privacy:metadata:preference:' . self::SECTION_PREFERENCES_RESUME
+            'privacy:metadata:preference:mtubebslastsection'
         );
 
         return $collection;
@@ -73,11 +73,7 @@ class provider implements
                 'format_mtubebs',
                 $preferencename,
                 $entry->value,
-                get_string(
-                    'preference:' . $entry->prefix,
-                    'format_mtubebs',
-                    self::get_course_label($entry->courseid)
-                )
+                get_string('preference:mtubebslastsection', 'format_mtubebs', self::get_course_label($entry->courseid))
             );
         }
     }
@@ -142,8 +138,30 @@ class provider implements
      * @return contextlist The contextlist containing the list of contexts used in this plugin.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
-        // The data this plugin holds is in user preferences, which core exports on their own.
-        return new contextlist();
+        global $DB;
+
+        // The data this plugin holds is a user preference per course, which core exports with the
+        // user's preferences but never deletes per course: the course contexts found here are what
+        // the per-user deletes below receive. The course id is read from the name in PHP (casting
+        // the suffix in SQL is database-specific).
+        $contextlist = new contextlist();
+        $courseids = [];
+        foreach (self::get_stored_course_preferences($userid) as $entry) {
+            $courseids[$entry->courseid] = $entry->courseid;
+        }
+        if ($courseids === []) {
+            return $contextlist;
+        }
+
+        // The context join keeps only courses that still exist.
+        [$insql, $params] = $DB->get_in_or_equal(array_values($courseids), SQL_PARAMS_NAMED, 'course');
+        $contextlist->add_from_sql(
+            "SELECT ctx.id
+               FROM {context} ctx
+              WHERE ctx.contextlevel = :contextlevel AND ctx.instanceid {$insql}",
+            ['contextlevel' => CONTEXT_COURSE] + $params
+        );
+        return $contextlist;
     }
 
     /**
@@ -152,6 +170,18 @@ class provider implements
      * @param userlist $userlist The userlist containing users who have data in this context/plugin combination.
      */
     public static function get_users_in_context(userlist $userlist): void {
+        $context = $userlist->get_context();
+        if (!$context instanceof context_course) {
+            return;
+        }
+
+        // The exact name of this course's preference: a LIKE on the prefix would also match the
+        // course ids that start with this one's digits.
+        $userlist->add_from_sql(
+            'userid',
+            'SELECT up.userid FROM {user_preferences} up WHERE up.name = :name',
+            ['name' => self::SECTION_PREFERENCES_RESUME . (int) $context->instanceid]
+        );
     }
 
     /**

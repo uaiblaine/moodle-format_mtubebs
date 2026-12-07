@@ -24,7 +24,7 @@
 import $ from 'jquery';
 import ModalFactory from 'core/modal';
 import ModalEvents from 'core/modal_events';
-import {getString} from 'core/str';
+import {getStrings} from 'core/str';
 import Templates from 'core/templates';
 import {animateModal} from '../ui';
 import {registerModalType, syncModalUrl, clearModalUrl} from 'format_mtubebs/modal_launcher';
@@ -35,10 +35,14 @@ export const init = async() => {
     $(document).on('click', '#completion-toggle', async function(e) {
         e.preventDefault();
         const url = $(this).attr('data-url');
+        const [completionLabel, refreshLabel] = await getStrings([
+            {key: 'completion', component: 'format_mtubebs'},
+            {key: 'refresh', component: 'format_mtubebs'},
+        ]);
         const reportmodal = await ModalFactory.create({
             body: `<div class="completion-wrapper">${await Templates.render('format_mtubebs/backgroundloading')}
             </div>`,
-            title: await getString('completion', 'format_mtubebs'),
+            title: completionLabel,
             large: true,
             show: false,
             removeOnClose: true,
@@ -51,12 +55,12 @@ export const init = async() => {
         emptyModalHeader(reportroot)
             .append(`<div class="d-flex align-items-center w-100">
                         <div class="timeline-input-wrapper d-flex align-items-center w-100">
-                            <h5 class="mb-0 flex-grow-1">${await getString('completion', 'format_mtubebs')}</h5>
+                            <h5 class="mb-0 flex-grow-1">${completionLabel}</h5>
                         </div>
                         <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button"
                          data-refresh="completion-toggle"
                          data-action="hide"
-                         aria-label="${await getString('refresh', 'format_mtubebs')}">
+                         aria-label="${refreshLabel}">
                          <i class="fa fa-refresh"></i></button>
                         <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide">
                         <i class="fa fa-times"></i></button>

@@ -32,14 +32,9 @@
         <div class="d-flex flex-column">
         <a class="iv-font-weight-bold"
            href="{{url}}"
-           style="line-height:1;">{{{name}}}</a>
+           style="line-height:1;">{{name}}</a>
         {{#description}}
         <span class="small text-muted">{{description}}</span>
-        {{/description}}
-        {{^description}}
-        {{^isguestuser}}
-        <a class="small text-muted text-decoration-none" href="mailto:{{email}}" target="_blank">{{email}}</a>
-        {{/isguestuser}}
         {{/description}}
         </div>
         </div>

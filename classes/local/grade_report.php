@@ -77,6 +77,15 @@ class grade_report {
 
         require_capability('gradereport/user:view', $context);
 
+        if ($userid === (int) $USER->id) {
+            $userid = 0;
+        }
+        // A caller who may not see other users' grades gets the same refusal for any other id, before
+        // anything is read about it: whether it exists, is suspended or is in their groups stays unsaid.
+        if ($userid !== 0 && !self::may_view_others_grades($course, $context, $userid)) {
+            throw new moodle_exception('nopermissiontoviewgrades', 'error');
+        }
+
         if ($userid === 0) {
             $userid = (int) $USER->id;
         } else {
@@ -170,6 +179,29 @@ class grade_report {
         if (!$access) {
             throw new moodle_exception('nopermissiontoviewgrades', 'error');
         }
+    }
+
+    /**
+     * Whether the current user may view another user's grades in this course at all.
+     *
+     * The two ways {@see self::validate_grade_access()} admits a report of somebody else, read
+     * without loading the user: moodle/grade:viewall in the course, or in the user's own context (a
+     * parent) when the course shows grades. A missing or deleted user has no context and is refused.
+     *
+     * @param stdClass $course
+     * @param context_course $context
+     * @param int $userid The other user's id.
+     * @return bool
+     */
+    protected static function may_view_others_grades(stdClass $course, context_course $context, int $userid): bool {
+        if (has_capability('moodle/grade:viewall', $context)) {
+            return true;
+        }
+        if (!$course->showgrades) {
+            return false;
+        }
+        $usercontext = context_user::instance($userid, IGNORE_MISSING);
+        return $usercontext && has_capability('moodle/grade:viewall', $usercontext);
     }
 
     /**

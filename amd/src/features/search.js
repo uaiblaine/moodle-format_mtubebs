@@ -28,7 +28,7 @@ import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {animateModal, elems} from '../ui';
 import {notifyError} from 'format_mtubebs/error_toast';
-import {getString} from 'core/str';
+import {getStrings} from 'core/str';
 import {registerModalType, syncModalUrl, clearModalUrl} from 'format_mtubebs/modal_launcher';
 import {emptyModalHeader} from './modal_fullscreen';
 
@@ -248,17 +248,18 @@ const buildFilterField = (label, region, control) => (
 const searchmodal = async() => {
     let searchmodal;
     let searchroot;
-    const strings = {
-        search: await getString('search', 'format_mtubebs'),
-        all: await getString('all', 'moodle'),
-        activitytype: await getString('coursecontentmodulefilter', 'format_mtubebs'),
-        competency: await getString('coursecontentcompetencyfilter', 'format_mtubebs'),
-        outcome: await getString('coursecontentoutcomefilter', 'format_mtubebs'),
-        tags: await getString('tags', 'core'),
-        addtag: await getString('searchaddtag', 'format_mtubebs'),
-        hint: await getString('searchfilterhint', 'format_mtubebs'),
-        nomatches: await getString('searchnomatches', 'format_mtubebs'),
-    };
+    const [search, all, activitytype, competency, outcome, tags, addtag, hint, nomatches] = await getStrings([
+        {key: 'search', component: 'format_mtubebs'},
+        {key: 'all', component: 'moodle'},
+        {key: 'coursecontentmodulefilter', component: 'format_mtubebs'},
+        {key: 'coursecontentcompetencyfilter', component: 'format_mtubebs'},
+        {key: 'coursecontentoutcomefilter', component: 'format_mtubebs'},
+        {key: 'tags', component: 'core'},
+        {key: 'searchaddtag', component: 'format_mtubebs'},
+        {key: 'searchfilterhint', component: 'format_mtubebs'},
+        {key: 'searchnomatches', component: 'format_mtubebs'},
+    ]);
+    const strings = {search, all, activitytype, competency, outcome, tags, addtag, hint, nomatches};
 
     $(document).on('click', '#search-toggle', async function(e) {
         e.preventDefault();

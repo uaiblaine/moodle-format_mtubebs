@@ -70,9 +70,17 @@ export const collectSecondaryNavLinks = (root) => {
 /**
  * Render collected links as dropdown menu list items.
  *
+ * The text and the address are set as properties, so the text is never parsed as markup.
+ *
  * @param {{name: string, href: string}[]} links Collected navigation links.
- * @returns {string} HTML for <li> dropdown items.
+ * @returns {HTMLLIElement[]} The <li> dropdown items.
  */
-export const renderSecondaryNavDropdown = (links) => links.map((link) =>
-    `<li><a class="dropdown-item" href="${link.href}">${link.name}</a></li>`
-).join('');
+export const renderSecondaryNavDropdown = (links) => links.map((link) => {
+    const item = document.createElement('li');
+    const anchor = document.createElement('a');
+    anchor.className = 'dropdown-item';
+    anchor.setAttribute('href', link.href);
+    anchor.textContent = link.name;
+    item.append(anchor);
+    return item;
+});

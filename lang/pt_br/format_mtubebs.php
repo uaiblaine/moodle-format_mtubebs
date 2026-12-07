@@ -67,6 +67,8 @@ $string['currentsectionlabel'] = 'Rótulo da seção atual';
 $string['customnode'] = 'Nó personalizado';
 $string['customnodehelp'] = 'Clique no ícone para alterá-lo. A URL aceita {{userid}} e {{courseid}}, substituídos pelo usuário e pelo curso atuais.';
 $string['deadline'] = 'Prazos';
+$string['distractionfreeforall'] = 'Usar o modo sem distrações para todos os usuários';
+$string['distractionfreeforalldesc'] = 'Por padrão, o modo sem distrações vale apenas para os estudantes. Quando ativado, vale para todos que acessam um curso que o utiliza, incluindo professores e administradores. Ele nunca é aplicado no modo de edição.';
 $string['distractionfreemode'] = 'Modo sem distrações';
 $string['drawertoggles'] = 'Drawer toggles node';
 $string['drawertogglesdesc'] = 'Seletor CSS do drawer toggle wrapper node';
@@ -81,6 +83,29 @@ $string['export'] = 'Exportar';
 $string['formatoptions'] = 'Opções de formato';
 $string['formatsettingssavedrefreshing'] = 'Configurações de formato salvas. Atualizando a página para aplicar as alterações...';
 $string['grade'] = 'Nota';
+$string['gradetablecoldue'] = 'Prazo';
+$string['gradetablecolgrade'] = 'Nota';
+$string['gradetablecolitem'] = 'Item';
+$string['gradetablecolstatus'] = 'Situação';
+$string['gradetablecolweight'] = 'Peso';
+$string['gradetablegrademax'] = 'de {$a}';
+$string['gradetablenoitems'] = 'Este curso ainda não tem itens de nota.';
+$string['gradetablestatusfailed'] = 'Reprovado';
+$string['gradetablestatuslocked'] = 'Bloqueado';
+$string['gradetablestatusoverdue'] = 'Atrasado';
+$string['gradetablestatuspassed'] = 'Aprovado';
+$string['gradetablestyle'] = 'Estilo da janela de notas';
+$string['gradetablestyle_help'] = 'Como as notas aparecem na janela de notas.
+
+* **Relatório de notas do Moodle**: o relatório do usuário padrão do Moodle.
+* **Tabela de notas**: uma linha por item de nota, com a situação (bloqueado, aprovado, reprovado ou atrasado), o prazo, o peso e a nota, e o feedback sob um botão de expandir. As categorias de notas aparecem como títulos, seguidas dos seus totais e do total do curso.
+
+As duas seguem as configurações do livro de notas para itens e totais ocultos. O relatório do avaliador e a página do relatório do usuário do Moodle não são afetados.';
+$string['gradetablestylecore'] = 'Relatório de notas do Moodle';
+$string['gradetablestylecustom'] = 'Tabela de notas';
+$string['gradetableweightdropped'] = 'Descartado';
+$string['gradetableweightexcluded'] = 'Excluído';
+$string['gradetableweightextra'] = 'Crédito extra';
 $string['hidemenuforlearners'] = 'Ocultar o menu dos estudantes';
 $string['hideresize'] = 'Ocultar botão de redimensionar';
 $string['hidesectiondescription'] = 'Ocultar a descrição na página da seção';

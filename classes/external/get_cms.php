@@ -77,8 +77,9 @@ class get_cms extends external_api {
                 continue;
             }
 
-            // Not getting the hidden from student modules.
-            if (!$cm->is_visible_on_course_page() && !$cm->uservisible) {
+            // Only what core's course page lists: a stealth activity is uservisible to a learner
+            // who has its link, and still not listed.
+            if (!$cm->is_visible_on_course_page()) {
                 continue;
             }
 
@@ -88,7 +89,9 @@ class get_cms extends external_api {
             }
 
             $mod["name"] = format_string($cm->name);
-            $mod["url"] = isset($cm->url) ? $cm->url->__toString() :
+            // For the result's data-name, through a double stash ({@see \format_mtubebs\local\plain_text}).
+            $mod["nameattr"] = \format_mtubebs\local\plain_text::from_formatted($mod["name"]);
+            $mod["url"] = isset($cm->url) ? $cm->url->out(false) :
                 $CFG->wwwroot . '/mod/' . $cm->modname . '/view.php?id=' . $cm->id;
             $modname = $cm->modname;
             $mod["icon"] = $OUTPUT->image_icon('monologo', get_string('pluginname', $modname), $modname);
@@ -134,7 +137,13 @@ class get_cms extends external_api {
             return $mods;
         }
 
-        $cmids = array_map('intval', array_column($mods, 'id'));
+        // A row the viewer cannot open (shown restricted) says nothing about what it is linked to.
+        $cmids = [];
+        foreach ($mods as $mod) {
+            if (!empty($mod['visible'])) {
+                $cmids[] = (int) $mod['id'];
+            }
+        }
         $context = \context_course::instance($courseid);
         $competencies = activity_links::competencies($cmids, $context);
         $outcomes = activity_links::outcomes($cmids, $context);

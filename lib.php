@@ -45,6 +45,44 @@ function format_mtubebs_section0_unused_options(): array {
 }
 
 /**
+ * The section labels a course may choose, in the order the format options form offers them.
+ *
+ * @return string[] Keys of format_mtubebs_section_label().
+ */
+function format_mtubebs_section_label_keys(): array {
+    return ['section', 'part', 'unit', 'module', 'season', 'topic', 'week', 'session', 'course', 'category',
+        'chapter', 'stage', 'step'];
+}
+
+/**
+ * The word a course uses for its sections, singular or plural.
+ *
+ * One literal string per label: the stored key comes from the course options, so an unknown one
+ * gets the section label instead of a string lookup on whatever was stored.
+ *
+ * @param string $key One of format_mtubebs_section_label_keys().
+ * @param bool $plural The plural form.
+ * @return string
+ */
+function format_mtubebs_section_label(string $key, bool $plural = false): string {
+    return match ($key) {
+        'part' => $plural ? get_string('part-plural', 'format_mtubebs') : get_string('part', 'format_mtubebs'),
+        'unit' => $plural ? get_string('unit-plural', 'format_mtubebs') : get_string('unit', 'format_mtubebs'),
+        'module' => $plural ? get_string('module-plural', 'format_mtubebs') : get_string('module', 'format_mtubebs'),
+        'season' => $plural ? get_string('season-plural', 'format_mtubebs') : get_string('season', 'format_mtubebs'),
+        'topic' => $plural ? get_string('topic-plural', 'format_mtubebs') : get_string('topic', 'format_mtubebs'),
+        'week' => $plural ? get_string('week-plural', 'format_mtubebs') : get_string('week', 'format_mtubebs'),
+        'session' => $plural ? get_string('session-plural', 'format_mtubebs') : get_string('session', 'format_mtubebs'),
+        'course' => $plural ? get_string('course-plural', 'format_mtubebs') : get_string('course', 'format_mtubebs'),
+        'category' => $plural ? get_string('category-plural', 'format_mtubebs') : get_string('category', 'format_mtubebs'),
+        'chapter' => $plural ? get_string('chapter-plural', 'format_mtubebs') : get_string('chapter', 'format_mtubebs'),
+        'stage' => $plural ? get_string('stage-plural', 'format_mtubebs') : get_string('stage', 'format_mtubebs'),
+        'step' => $plural ? get_string('step-plural', 'format_mtubebs') : get_string('step', 'format_mtubebs'),
+        default => $plural ? get_string('section-plural', 'format_mtubebs') : get_string('section', 'format_mtubebs'),
+    };
+}
+
+/**
  * Give an AJAX request the course page URL of what it renders.
  *
  * Core's course-format output (content\section reads $PAGE->url for the expandsection
@@ -142,7 +180,7 @@ class format_mtubebs extends format_topics {
         }
 
         return get_string('newsection', 'format_mtubebs', [
-            'sectionname' => get_string($sectionlabel, 'format_mtubebs'),
+            'sectionname' => format_mtubebs_section_label((string) $sectionlabel),
             'sectionnumber' => $section->sectionnum,
         ]);
     }
@@ -413,8 +451,10 @@ class format_mtubebs extends format_topics {
         if (isset($options['coursecontactlabel'])) {
             $options['coursecontactlabel'] = format_string($options['coursecontactlabel'], true, $formatoptions);
         }
-        if (isset($options['links'])) {
-            $options['links'] = format_string($options['links'], true, $formatoptions);
+        // The links stay as stored (label|icon|url lines): format.php cleans each part for where it is printed.
+        // A section label outside the vocabulary would reach get_string() in the page script.
+        if (!in_array($options['sectionlabel'] ?? '', format_mtubebs_section_label_keys(), true)) {
+            $options['sectionlabel'] = 'section';
         }
         if (isset($options['currentsectionlabel'])) {
             $options['currentsectionlabel'] = format_string($options['currentsectionlabel'], true, $formatoptions);

@@ -27,7 +27,7 @@ import ModalFactory from 'core/modal';
 import ModalEvents from 'core/modal_events';
 import Pending from 'core/pending';
 import {notifyError} from 'format_mtubebs/error_toast';
-import {getString} from 'core/str';
+import {getStrings} from 'core/str';
 import Templates from 'core/templates';
 import {init as initCategoryToggle} from 'gradereport_user/gradecategorytoggle';
 import {
@@ -147,9 +147,12 @@ const showGradeReport = async(url) => {
     }
 
     const loadingHtml = await Templates.render('format_mtubebs/backgroundloading', {});
-    const title = await getString('grade', 'format_mtubebs');
-    const refreshLabel = await getString('refresh', 'format_mtubebs');
-    const printLabel = await getString('userreportprintgrade', 'format_mtubebs');
+    const [title, refreshLabel, printLabel, closeLabel] = await getStrings([
+        {key: 'grade', component: 'format_mtubebs'},
+        {key: 'refresh', component: 'format_mtubebs'},
+        {key: 'userreportprintgrade', component: 'format_mtubebs'},
+        {key: 'close', component: 'format_mtubebs'},
+    ]);
     const fullscreenButtons = await renderFullscreenButtons();
 
     const modal = await ModalFactory.create({
@@ -182,8 +185,8 @@ const showGradeReport = async(url) => {
              <i class="fa fa-refresh" aria-hidden="true"></i></button>
             ${fullscreenButtons}
             <button class="btn-icon icons-collapse-expand btn p-0" type="button" data-action="hide"
-             aria-label="${await getString('close', 'format_mtubebs')}"
-             title="${await getString('close', 'format_mtubebs')}">
+             aria-label="${closeLabel}"
+             title="${closeLabel}">
             <i class="fa fa-times" aria-hidden="true"></i></button>`)}
         </div>`);
     root.find('.modal-body').addClass('p-0');

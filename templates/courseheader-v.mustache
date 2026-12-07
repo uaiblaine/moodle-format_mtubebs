@@ -26,7 +26,7 @@ Example context (json):
                 width: 20%">
         <img id="course-image"
              src="{{course.image}}"
-             alt="{{{course.coursetitle}}}"
+             alt="{{course.coursetitleattr}}"
              class="">
         {{#caneditimage}}
         <button type="button"
@@ -48,12 +48,12 @@ Example context (json):
 {{/options.showcourseimage}}
 <div class="flex-grow-1">
     <h5 class="title h5 iv-font-weight-bold mb-1 text-start clamp-3"
-        title="{{{course.coursetitle}}}">{{{course.coursetitle}}}</h5>
+        title="{{course.coursetitleattr}}">{{{course.coursetitle}}}</h5>
 </div>
 {{#course.image}}
 <img id="course-image-background"
      src="{{course.image}}"
-     alt="{{{course.coursetitle}}}">
+     alt="{{course.coursetitleattr}}">
 {{/course.image}}
 <div class="title-background"></div>
 <div class="bottom-background"></div>
