@@ -17,6 +17,15 @@ named `<upstream release>+uai.<N>`.
 - `COPYING.txt` (GPL v3) beside `LICENSE`, release hygiene in `.gitattributes`, the plugins
   directory readiness test.
 
+### Changed
+
+- Upstream's 2026120800 merged: the custom links editor decodes the stored name, icon and
+  address before filling its fields and defaults a new link's icon to `far fa-circle`; course
+  pages carry a `moodle-<branch>` body class; the stylesheet gains Moodle 6.0 rules, a
+  transparent Interactive Video badge on card-only activities and the fixed-drawer rule in
+  distraction-free mode, each kept under the plugin's own selector. The fork's version stays
+  above upstream's (2026120801).
+
 ### Removed
 
 - Upstream's `gha.yml` workflow.
