@@ -1,4 +1,16 @@
 /* stylelint-disable declaration-no-important */
+/* Moodle 6.0 */
+.format-mtubebs.moodle-600 .activity-item .activity-name-area {
+    margin-top: 0;
+}
+
+.format-mtubebs.moodle-600 .activity-item .activity-grid {
+    grid-template-columns: min-content 1fr min-content min-content min-content;
+    grid-template-rows: 1fr repeat(5, min-content);
+}
+
+/* Moodle 6.0 Ends */
+
 /* Moodle 5.3 */
 .format-mtubebs .course-section .section-item {
     background: none;
@@ -68,6 +80,11 @@
 #page-course-view-mtubebs:where(.format-mtubebs)[data-bs-theme="dark"] .bg-light,
 [data-bs-theme="dark"] #page-course-view-mtubebs:where(.format-mtubebs) .bg-light {
     background-color: var(--bs-dark-bg-subtle) !important;
+}
+
+/* Interactive Video's minimalist card shows its completion badges on its dark panel, without a background. */
+#page-course-view-mtubebs:where(.format-mtubebs) .modtype_interactivevideo .card-only .info .badge.bg-light {
+    background-color: transparent !important;
 }
 
 #page-course-view-mtubebs:where(.format-mtubebs) .bg-secondary {
@@ -731,8 +748,9 @@ li.activity.modtype_interactivevideo:has(:is(.card-tiny, .card-small, .card-medi
         display: block !important;
     }
 
+    /* Sticks 1rem below the top, the same gap its margin gives it before the page scrolls. */
     #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper {
-        top: 0 !important;
+        top: 1rem !important;
         max-width: 400px;
         position: sticky;
         height: min-content !important;
@@ -1916,8 +1934,9 @@ body:where(.format-mtubebs).mtubebs-distraction-free :is(.drawer-toggles .drawer
 /*
  * Below the bar, down to the window's edge, and solid. !important undoes the small card Boost anchors
  * next to the content on limited-width pages, whose low z-index would leave the navbar showing above it.
+ * .drawer outranks Moove, whose body.has-secondarynavigation .drawer-left puts the drawer below its navbars.
  */
-body:where(.format-mtubebs).mtubebs-distraction-free [data-region="fixed-drawer"] {
+body:where(.format-mtubebs).mtubebs-distraction-free .drawer[data-region="fixed-drawer"] {
     top: var(--mtubebs-df-bar-height) !important;
     height: calc(100% - var(--mtubebs-df-bar-height)) !important;
     max-height: none !important;
