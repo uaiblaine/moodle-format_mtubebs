@@ -245,6 +245,9 @@ if (!$PAGE->user_is_editing()) {
 
     // The type lookup matches a video site's name anywhere in the value: only a web address reaches it.
     $coursevideo = clean_param(trim((string) $formatoptions['coursevideo']), PARAM_URL);
+    if (preg_match('~^https?://~i', $coursevideo) !== 1) {
+        $coursevideo = '';
+    }
     if ($coursevideo) {
         if ($videotype = interactivevideo_get_type_from_url($coursevideo)) {
             $course->video = $coursevideo;
