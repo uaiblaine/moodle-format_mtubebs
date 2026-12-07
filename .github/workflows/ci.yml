@@ -1,0 +1,66 @@
+name: ci
+
+# workflow_dispatch is the manual escape hatch: it lets a run be launched for
+# a push whose commits would otherwise skip CI, without pushing another commit.
+#
+# push is filtered to the branches that are merge targets. Without the filter
+# every push to a feature branch ran the whole pipeline AND the pull_request
+# event ran it again on the same commit - measured at 21 jobs and ~95 billable
+# minutes per run, so exactly double for no extra information. A branch with no
+# pull request open is covered by `mdl ci <repo> --matrix` locally.
+on:
+  push:
+    branches:
+      - main
+      - 'MOODLE_*_STABLE'
+  pull_request:
+  workflow_dispatch:
+
+# Supersede a run when new commits arrive on the same pull request: pushing
+# three fixes in a row otherwise leaves three full pipelines running to the end.
+# Never on main - each merge there is the only run its commit will ever get, and
+# a second merge landing quickly must not cancel the first one's verdict.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Read-only token for every job. uaiblaine/moodle-workflows declares the same
+# block itself; artifact uploads use the runner's own token, not this one.
+permissions:
+  contents: read
+
+jobs:
+  # Upstream's gha.yml is not kept in this fork: delete it again when an upstream merge brings
+  # it back (its matrix tests branches the fork does not support, and runs on every push).
+  #
+  # One reusable-workflow call per supported Moodle branch (version.php $plugin->supported):
+  # update the jobs when the supported range changes, in the same commit as the version.php
+  # change. The fork supports Moodle 5.3.1 and later only, as mod_interactivevideo does, so the
+  # one job runs the full PHP x DB matrix. PHPUnit and Behat run on every runtime leg.
+  #
+  # mod_interactivevideo is a declared dependency and lives in a PRIVATE repository, so the job
+  # clones it with the PLUGIN_DEPENDENCIES_TOKEN secret (mapped from IV_READ_TOKEN, read-only
+  # on that repository). The static-checks job needs it too: install refuses a plugin whose
+  # dependency is missing.
+  #
+  # grunt-max-lint-warnings is 1: amd/src/features/iconpicker-modal.js is vendored (thirdpartylibs.xml),
+  # so eslint skips it and reports one "File ignored because of a matching ignore pattern" warning.
+  #
+  # The jobs call uaiblaine/moodle-workflows (MAH plus the fork's additions). `runner`
+  # sends them to the LAN CI hosts' self-hosted runners when the repository variable
+  # CI_RUNNER is set (`mdl runner add <repo>`); a pull request from a fork always stays on
+  # GitHub's ubuntu-24.04, and the hosts refuse code from forks anyway.
+  #
+  # The call is pinned to a commit of the fork (docs/github-actions-pinning.md): a push to its main must
+  # not reach every plugin's CI, on the LAN hosts and with the secrets a job maps, until it is rolled out.
+  ci-503:
+    name: Moodle 5.03
+    uses: uaiblaine/moodle-workflows/.github/workflows/moodle-plugin-ci.yml@2019f27fc81178fecdd698ccb198ede008eeed7d # main 2026-12-06
+    with:
+      runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || '' }}
+      moodle-core-branch: MOODLE_503_STABLE
+      grunt-max-lint-warnings: 1
+      plugin-dependencies: |
+        uaiblaine/moodle-mod_interactivevideo,main
+    secrets:
+      PLUGIN_DEPENDENCIES_TOKEN: ${{ secrets.IV_READ_TOKEN }}

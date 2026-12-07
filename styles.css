@@ -27,7 +27,9 @@
 
 /* Moodle 5.3 Ends */
 
-:root {
+/* The admin settings page opens the same options editor, outside a course in this format. */
+.format-mtubebs,
+#page-admin-setting-format_mtubebs {
     --subtle-primary: rgba(var(--bs-primary-rgb), 0.1);
     --subtle-primary-1: rgba(var(--bs-primary-rgb), 0.4);
 }
@@ -53,7 +55,7 @@
     box-shadow: 0 0 0 0.2rem var(--subtle-primary-1);
 }
 
-#page-course-view-mtubebs .bg-light {
+#page-course-view-mtubebs:where(.format-mtubebs) .bg-light {
     background-color: var(--bs-light) !important;
 }
 
@@ -63,30 +65,34 @@
     filter: invert(1);
 }
 
-#page-course-view-mtubebs[data-bs-theme="dark"] .bg-light,
-[data-bs-theme="dark"] #page-course-view-mtubebs .bg-light {
+#page-course-view-mtubebs:where(.format-mtubebs)[data-bs-theme="dark"] .bg-light,
+[data-bs-theme="dark"] #page-course-view-mtubebs:where(.format-mtubebs) .bg-light {
     background-color: var(--bs-dark-bg-subtle) !important;
 }
 
-#page-course-view-mtubebs .bg-secondary {
+#page-course-view-mtubebs:where(.format-mtubebs) .bg-secondary {
     background-color: rgba(var(--bs-secondary-rgb), 0.5) !important;
 }
 
-#page-course-view-mtubebs[data-bs-theme="dark"] .activity-item.hiddenactivity :is(.activityiconcontainer, .badge),
-[data-bs-theme="dark"] #page-course-view-mtubebs .activity-item.hiddenactivity :is(.activityiconcontainer, .badge) {
+#page-course-view-mtubebs:where(.format-mtubebs)[data-bs-theme="dark"] .activity-item.hiddenactivity
+:is(.activityiconcontainer, .badge),
+[data-bs-theme="dark"] #page-course-view-mtubebs:where(.format-mtubebs) .activity-item.hiddenactivity
+:is(.activityiconcontainer, .badge) {
     mix-blend-mode: unset;
 }
 
-#page-course-view-mtubebs[data-bs-theme="dark"] li.activity:not(.subsection):has(.activity-item.hiddenactivity),
-[data-bs-theme="dark"] #page-course-view-mtubebs li.activity:not(.subsection):has(.activity-item.hiddenactivity) {
+#page-course-view-mtubebs:where(.format-mtubebs)[data-bs-theme="dark"]
+li.activity:not(.subsection):has(.activity-item.hiddenactivity),
+[data-bs-theme="dark"] #page-course-view-mtubebs:where(.format-mtubebs)
+li.activity:not(.subsection):has(.activity-item.hiddenactivity) {
     background-color: var(--bs-dark-bg-subtle) !important;
 }
 
-#page-course-view-mtubebs *:is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
+#page-course-view-mtubebs:where(.format-mtubebs) *:is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
     font-weight: 500;
 }
 
-#page-course-view-mtubebs *:is(.clamp-1, .clamp-2, .clamp-3) {
+#page-course-view-mtubebs:where(.format-mtubebs) *:is(.clamp-1, .clamp-2, .clamp-3) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
@@ -94,59 +100,59 @@
     overflow: hidden;
 }
 
-#page-course-view-mtubebs .clamp-2 {
+#page-course-view-mtubebs:where(.format-mtubebs) .clamp-2 {
     -webkit-line-clamp: 2;
     line-clamp: 2;
 }
 
-#page-course-view-mtubebs .clamp-3 {
+#page-course-view-mtubebs:where(.format-mtubebs) .clamp-3 {
     -webkit-line-clamp: 3;
     line-clamp: 3;
 }
 
-#page-course-view-mtubebs .btn:disabled,
-#page-course-view-mtubebs .btn.disabled {
+#page-course-view-mtubebs:where(.format-mtubebs) .btn:disabled,
+#page-course-view-mtubebs:where(.format-mtubebs) .btn.disabled {
     border: 0;
     pointer-events: none;
 }
 
-#page-course-view-mtubebs .btn-group .btn.btn-icon:last-child {
+#page-course-view-mtubebs:where(.format-mtubebs) .btn-group .btn.btn-icon:last-child {
     border-top-left-radius: 0 !important;
     border-bottom-left-radius: 0 !important;
 }
 
-#page-course-view-mtubebs .btn-group .btn.btn-icon:first-child {
+#page-course-view-mtubebs:where(.format-mtubebs) .btn-group .btn.btn-icon:first-child {
     border-top-right-radius: 0 !important;
     border-bottom-right-radius: 0 !important;
 }
 
-#page-course-view-mtubebs .btn.btn-icon:disabled {
+#page-course-view-mtubebs:where(.format-mtubebs) .btn.btn-icon:disabled {
     opacity: 0.4;
 }
 
-#page-course-view-mtubebs .left-0 {
+#page-course-view-mtubebs:where(.format-mtubebs) .left-0 {
     left: 0;
 }
 
-#page-course-view-mtubebs .rounded-xl {
+#page-course-view-mtubebs:where(.format-mtubebs) .rounded-xl {
     border-radius: 1rem;
 }
 
-#page-course-view-mtubebs .coursecontact-item *:is(.userpicture, .userinitials) {
+#page-course-view-mtubebs:where(.format-mtubebs) .coursecontact-item *:is(.userpicture, .userinitials) {
     width: 45px;
     height: 45px;
     font-size: 1.25rem;
 }
 
-.course-format-options-form .coursecontacts-list .coursecontacts-row {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .course-format-options-form .coursecontacts-list .coursecontacts-row {
     gap: 0.5rem;
 }
 
-.course-format-options-form .coursecontacts-list .drag-handle {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .course-format-options-form .coursecontacts-list .drag-handle {
     cursor: grab;
 }
 
-.course-format-options-form .coursecontacts-list .coursecontacts-name {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .course-format-options-form .coursecontacts-list .coursecontacts-name {
     flex: 0 0 12rem;
     width: 12rem;
     overflow: hidden;
@@ -154,11 +160,12 @@
     white-space: nowrap;
 }
 
-.course-format-options-form .coursecontacts-list .coursecontacts-description:disabled {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .course-format-options-form .coursecontacts-list
+.coursecontacts-description:disabled {
     opacity: 0.6;
 }
 
-#page-course-view-mtubebs:not(.editing) .btn.btn-icon.icons-collapse-expand:hover {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .btn.btn-icon.icons-collapse-expand:hover {
     outline-color: var(--bs-primary);
 }
 
@@ -166,7 +173,7 @@
     outline-color: transparent;
 }
 
-#page-course-view-mtubebs:not(.editing) .btn-icon.icons-collapse-expand {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .btn-icon.icons-collapse-expand {
     height: 36px;
     padding: 0;
     width: 36px;
@@ -174,7 +181,7 @@
 }
 
 @media (max-width: 767.98px) {
-    #page-course-view-mtubebs:not(.editing) .btn-icon.icons-collapse-expand {
+    #page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .btn-icon.icons-collapse-expand {
         height: 30px;
         width: 30px;
         font-size: 0.9rem;
@@ -185,23 +192,23 @@
     opacity: 0.5;
 }
 
-#page-course-view-mtubebs .top-0 {
+#page-course-view-mtubebs:where(.format-mtubebs) .top-0 {
     top: 0;
 }
 
-#page-course-view-mtubebs .start-0 {
+#page-course-view-mtubebs:where(.format-mtubebs) .start-0 {
     left: 0;
 }
 
-#page-course-view-mtubebs .end-0 {
+#page-course-view-mtubebs:where(.format-mtubebs) .end-0 {
     right: 0;
 }
 
-#page-course-view-mtubebs .z-index-5 {
+#page-course-view-mtubebs:where(.format-mtubebs) .z-index-5 {
     z-index: 5;
 }
 
-#page-course-view-mtubebs .line-height-15 {
+#page-course-view-mtubebs:where(.format-mtubebs) .line-height-15 {
     line-height: 1.5;
 }
 
@@ -238,14 +245,14 @@
     padding: 0;
 }
 
-#page-course-view-mtubebs #content-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #content-wrapper {
     left: 0;
     top: 0;
     overflow: auto;
     z-index: 1;
 }
 
-#page-course-view-mtubebs #content-wrapper #sidebar-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #content-wrapper #sidebar-wrapper {
     height: 100%;
     width: 65px;
     position: absolute;
@@ -253,7 +260,7 @@
     z-index: 202;
 }
 
-#page-course-view-mtubebs #content-wrapper #sidebar-wrapper div {
+#page-course-view-mtubebs:where(.format-mtubebs) #content-wrapper #sidebar-wrapper div {
     text-align: center;
     position: relative;
     display: flex;
@@ -262,7 +269,7 @@
     justify-content: center;
 }
 
-#page-course-view-mtubebs #sidemenu-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper {
     background-color: var(--bs-body-bg);
     padding: 1rem;
     width: 35%;
@@ -278,22 +285,22 @@
  * blocked by the `left: 60px !important` that pins the panel under 1200px, and it moves a
  * position: sticky box, which `left` does not. .hide follows once the transition ends.
  */
-#page-course-view-mtubebs #sidemenu-wrapper.mtubebs-collapsed {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper.mtubebs-collapsed {
     transform: translateX(-100%);
     opacity: 0;
 }
 
-#page-course-view-mtubebs.dir-rtl #sidemenu-wrapper.mtubebs-collapsed {
+#page-course-view-mtubebs:where(.format-mtubebs).dir-rtl #sidemenu-wrapper.mtubebs-collapsed {
     transform: translateX(100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #page-course-view-mtubebs #sidemenu-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper {
         transition: none;
     }
 }
 
-#page-course-view-mtubebs #sidemenu {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu {
     width: 100%;
     border-radius: 0.75rem;
     position: sticky;
@@ -302,7 +309,7 @@
     margin-bottom: 2rem;
 }
 
-#page-course-view-mtubebs #iframecontent {
+#page-course-view-mtubebs:where(.format-mtubebs) #iframecontent {
     width: 65%;
     position: relative;
     height: calc(100% - 2rem);
@@ -312,7 +319,7 @@
 }
 
 /* #main-content: unscoped rules of MooTube reach this page where both formats are installed. */
-#page-course-view-mtubebs #main-content #iframecontent > div {
+#page-course-view-mtubebs:where(.format-mtubebs) #main-content #iframecontent > div {
     /* stylelint-disable-next-line csstree/validator */
     max-width: min(900px, calc(100% - 4rem));
     margin: 0 auto;
@@ -321,51 +328,52 @@
 }
 
 @media (max-width: 767.98px) {
-    #page-course-view-mtubebs #main-content #iframecontent > div {
+    #page-course-view-mtubebs:where(.format-mtubebs) #main-content #iframecontent > div {
         max-width: calc(100% - 2rem);
     }
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) {
     overflow: hidden;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) :is([data-region="mainpage"], #page) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) :is([data-region="mainpage"], #page) {
     height: var(--ivdvh);
     position: relative;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.mtubebs-ready):not(.editing) :is([data-region="mainpage"], #page) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.mtubebs-ready):not(.editing)
+:is([data-region="mainpage"], #page) {
     display: none !important;
     overflow: hidden;
 }
 
 /* The drawers are outside #page, so they wait with it. Not display: none, because drawers.js measures them. */
-#page-course-view-mtubebs.pagelayout-course:not(.mtubebs-ready):not(.editing) .drawer {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.mtubebs-ready):not(.editing) .drawer {
     visibility: hidden;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) #page {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) #page {
     overflow: hidden;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing).limitedwidth #page.drawers .main-inner {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing).limitedwidth #page.drawers .main-inner {
     max-width: 100%;
 }
 
 /* Weak, so that an Interactive Video card can set its own width. */
-:where(#page-course-view-mtubebs.pagelayout-course:not(.editing)) li.activity {
+:where(#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)) li.activity {
     width: 100%;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity:not(.subsection) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.activity:not(.subsection) {
     display: flex;
     align-items: center;
     padding: 7px 0.75rem;
     margin: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity:not(.subsection, .label) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.activity:not(.subsection, .label) {
     border-top: 1px solid var(--bs-border-color);
 }
 
@@ -379,70 +387,75 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     margin-bottom: 1rem;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .activity.subsection > .activity-item {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .activity.subsection > .activity-item {
     margin: 0 0 0.75rem 0;
     border-radius: 1rem !important;
     border: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity:not(.subsection):not(:has(.activityinline, .hiddenactivity, .card-only)):hover {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+li.activity:not(.subsection):not(:has(.activityinline, .hiddenactivity, .card-only)):hover {
     background-color: rgba(155, 155, 155, 0.1);
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) #page.drawers .main-inner .course-section {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) #page.drawers .main-inner .course-section {
     margin-top: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) #page:not(.container-fluid) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) #page:not(.container-fluid) {
     padding: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) #page li.section.hidden {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) #page li.section.hidden {
     margin: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) #page .course-section {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) #page .course-section {
     margin-top: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .section .modtype_interactivevideo:has(.interactivevideo-card) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .section
+.modtype_interactivevideo:has(.interactivevideo-card) {
     margin: 0;
     padding-top: 1rem;
     padding-bottom: 1rem;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity.modtype_interactivevideo:has(.interactivevideo-card) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+li.activity.modtype_interactivevideo:has(.interactivevideo-card) {
     align-items: start;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .course-section [data-for="sectioninfo"]:empty,
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .course-section [data-for="sectioninfo"] .section_availability:empty {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .course-section [data-for="sectioninfo"]:empty,
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .course-section [data-for="sectioninfo"]
+.section_availability:empty {
     display: none;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .course-section .section_availability {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .course-section .section_availability {
     margin-bottom: 0.5rem;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) #page > *:not(#content-wrapper):not(.drawer-toggles):not([data-region="right-hand-drawer"]) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+#page > *:not(#content-wrapper):not(.drawer-toggles):not([data-region="right-hand-drawer"]) {
     display: none !important;
 }
 
-#page-course-view-mtubebs .drawer-toggles .drawer-right-toggle {
+#page-course-view-mtubebs:where(.format-mtubebs) .drawer-toggles .drawer-right-toggle {
     top: calc(100px + 0.7rem);
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.section .activity-item {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.section .activity-item {
     padding: 0;
     flex-grow: 1;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.section {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.section {
     max-width: 750px;
     margin: 0 auto;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.section:not(.subsection) .activity-item {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.section:not(.subsection) .activity-item {
     border-radius: 0;
     width: 100%;
     border: 0;
@@ -452,7 +465,7 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     display: none;
 }
 
-#page-course-view-mtubebs #content-wrapper[data-narrow="1"] li.activity:not(.subsection) img.activityicon {
+#page-course-view-mtubebs:where(.format-mtubebs) #content-wrapper[data-narrow="1"] li.activity:not(.subsection) img.activityicon {
     height: 30px;
     width: auto;
     max-width: unset;
@@ -484,7 +497,7 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     background: var(--activitycontent);
 }
 
-#page-course-view-mtubebs #section-header {
+#page-course-view-mtubebs:where(.format-mtubebs) #section-header {
     width: 100%;
     margin-inline-end: auto;
     margin-inline-start: auto;
@@ -501,7 +514,7 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     top: 0;
 }
 
-#page-course-view-mtubebs #section-header button {
+#page-course-view-mtubebs:where(.format-mtubebs) #section-header button {
     border: 0;
     font-weight: 500;
     height: 36px;
@@ -510,50 +523,51 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 @media (max-width: 767.98px) {
-    #page-course-view-mtubebs #section-header button {
+    #page-course-view-mtubebs:where(.format-mtubebs) #section-header button {
         height: 30px;
         font-size: 0.9rem;
     }
 }
 
-#page-course-view-mtubebs #main-content #section-content {
+#page-course-view-mtubebs:where(.format-mtubebs) #main-content #section-content {
     max-width: 750px;
     margin: 0 auto;
     height: max-content;
 }
 
-#page-course-view-mtubebs #sidebar-wrapper .btn-icon {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidebar-wrapper .btn-icon {
     background-color: transparent;
 }
 
-#page-course-view-mtubebs #sidebar-wrapper .btn-icon:hover {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidebar-wrapper .btn-icon:hover {
     background-color: var(--subtle-primary);
     border: 0;
 }
 
-#page-course-view-mtubebs #section-header button.active,
-#page-course-view-mtubebs #sidebar-wrapper .btn-icon.active,
-#page-course-view-mtubebs:not(.editing) .btn-icon.icons-collapse-expand.active {
+#page-course-view-mtubebs:where(.format-mtubebs) #section-header button.active,
+#page-course-view-mtubebs:where(.format-mtubebs) #sidebar-wrapper .btn-icon.active,
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .btn-icon.icons-collapse-expand.active {
     background-color: var(--bs-primary);
     color: #fff;
     transition: all 0.3s ease-in-out;
     fill: #fff;
 }
 
-#page-course-view-mtubebs #section-header li button {
+#page-course-view-mtubebs:where(.format-mtubebs) #section-header li button {
     border-radius: 0;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .scrollbar-0 {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .scrollbar-0 {
     scrollbar-width: none;
     -ms-overflow-style: none;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .scrollbar-0::-webkit-scrollbar {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .scrollbar-0::-webkit-scrollbar {
     display: none;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .activity.modtype_interactivevideo:has(.interactivevideo-card)
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+.activity.modtype_interactivevideo:has(.interactivevideo-card)
 .activity-item .activity-grid {
     grid-template-columns: min-content 1fr min-content min-content !important;
     align-items: start;
@@ -564,7 +578,7 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
         "visibility visibility visibility visibility" !important;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity .activity-item .activity-grid {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.activity .activity-item .activity-grid {
     grid-template-areas:
         "icon name groupmode availability completion"
         "icon visibility visibility visibility visibility"
@@ -573,13 +587,13 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
         "icon afterlink afterlink afterlink afterlink";
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .activity-restriction {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .activity-restriction {
     grid-area: availability;
     height: 22.5px;
     display: flex;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity:not(.interactivevideo)
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) li.activity:not(.interactivevideo)
 .activity-item .activity-grid.noname-grid {
     grid-template-columns: 1fr min-content min-content min-content;
     grid-template-areas:
@@ -589,7 +603,8 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 @media (max-width: 575.98px) {
-    #page-course-view-mtubebs.pagelayout-course:not(.editing) .activity:not(.subsection) .activity-item .activity-grid {
+    #page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .activity:not(.subsection) .activity-item
+    .activity-grid {
         grid-template-rows: 1fr repeat(5, min-content);
         grid-template-areas:
             "icon name groupmode availability completion"
@@ -601,73 +616,77 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 /* Interactive Video hides it for its cards. Not shown when the card shows its own completion. */
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .modtype_interactivevideo:has(.interactivevideo-card):not(:has(.bottom-section > .small:not(.d-none)))
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+.modtype_interactivevideo:has(.interactivevideo-card):not(:has(.bottom-section > .small:not(.d-none)))
 .activity-completion {
     display: flex !important;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .modtype_interactivevideo:has(.interactivevideo-card) .activity-altcontent {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+.modtype_interactivevideo:has(.interactivevideo-card) .activity-altcontent {
     margin-inline-end: 0.5rem;
 }
 
 /* Cards that share a row get no divider: it would only span the card. */
-#page-course-view-mtubebs.pagelayout-course:not(.editing) li.activity.modtype_interactivevideo:has(:is(.card-tiny, .card-small, .card-medium, .card-mediumlarge, .card-largemedium):not(.iv-aligncenter)) {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing)
+li.activity.modtype_interactivevideo:has(:is(.card-tiny, .card-small, .card-medium, .card-mediumlarge,
+.card-largemedium):not(.iv-aligncenter)) {
     border-top: 0;
 }
 
-#page-course-view-mtubebs.isexpanded #expand-toggle i.fa-expand-alt,
-#page-course-view-mtubebs:not(.isexpanded) #expand-toggle i.fa-compress-alt {
+#page-course-view-mtubebs:where(.format-mtubebs).isexpanded #expand-toggle i.fa-expand-alt,
+#page-course-view-mtubebs:where(.format-mtubebs):not(.isexpanded) #expand-toggle i.fa-compress-alt {
     display: none;
 }
 
-#page-course-view-mtubebs.isexpanded #expand-toggle i.fa-compress-alt,
-#page-course-view-mtubebs:not(.isexpanded) #expand-toggle i.fa-expand-alt {
+#page-course-view-mtubebs:where(.format-mtubebs).isexpanded #expand-toggle i.fa-compress-alt,
+#page-course-view-mtubebs:where(.format-mtubebs):not(.isexpanded) #expand-toggle i.fa-expand-alt {
     display: block;
 }
 
-#page-course-view-mtubebs.isexpanded #content-wrapper,
-#page-course-view-mtubebs:has(#distraction-free-mode) #content-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs).isexpanded #content-wrapper,
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) #content-wrapper {
     position: fixed !important;
     height: var(--ivdvh) !important;
     z-index: 1050;
 }
 
-#page-course-view-mtubebs:is(:has(#distraction-free-mode), .isexpanded) .drawer-toggles .drawer-toggler,
-#page-course-view-mtubebs:is(:has(#distraction-free-mode), .isexpanded) [data-region="fixed-drawer"] {
+#page-course-view-mtubebs:where(.format-mtubebs):is(:has(#distraction-free-mode), .isexpanded) .drawer-toggles .drawer-toggler,
+#page-course-view-mtubebs:where(.format-mtubebs):is(:has(#distraction-free-mode), .isexpanded) [data-region="fixed-drawer"] {
     z-index: 1051;
 }
 
-#page-course-view-mtubebs:is(:has(#distraction-free-mode), .isexpanded) [data-region="fixed-drawer"] {
+#page-course-view-mtubebs:where(.format-mtubebs):is(:has(#distraction-free-mode), .isexpanded) [data-region="fixed-drawer"] {
     height: 100%;
     top: 0;
 }
 
-#page-course-view-mtubebs:is(.isexpanded) .fixed-top {
+#page-course-view-mtubebs:where(.format-mtubebs):is(.isexpanded) .fixed-top {
     display: none !important;
 }
 
-#page-course-view-mtubebs.isexpanded #content-wrapper #content {
+#page-course-view-mtubebs:where(.format-mtubebs).isexpanded #content-wrapper #content {
     height: 100%;
 }
 
-#page-course-view-mtubebs:is(:has(#distraction-free-mode), .isexpanded) #sidemenu-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs):is(:has(#distraction-free-mode), .isexpanded) #sidemenu-wrapper {
     top: 0 !important;
     z-index: 200;
 }
 
-#page-course-view-mtubebs:has(#distraction-free-mode) .expand-toggle-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) .expand-toggle-wrapper {
     display: none !important;
 }
 
-#page-course-view-mtubebs:has(#distraction-free-mode):not(.mtubebs-ready) {
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode):not(.mtubebs-ready) {
     display: none !important;
 }
 
-#page-course-view-mtubebs .primarymenu-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) .primarymenu-wrapper {
     display: none;
 }
 
-#page-course-view-mtubebs:has(#distraction-free-mode) .primarymenu-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) .primarymenu-wrapper {
     right: 0;
     left: 65px;
     margin: 0;
@@ -679,27 +698,27 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     border-bottom: 1px solid var(--bs-border-color);
 }
 
-#page-course-view-mtubebs:has(#distraction-free-mode) .primarymenu-wrapper #user-menu-toggle {
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) .primarymenu-wrapper #user-menu-toggle {
     border-radius: 0;
 }
 
-#page-course-view-mtubebs:has(#distraction-free-mode) .usermenu-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) .usermenu-wrapper {
     display: flex;
     align-items: center;
 }
 
 @media (max-width: 767.98px) {
-    #page-course-view-mtubebs:has(#distraction-free-mode) .primarymenu-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) .primarymenu-wrapper {
         left: 0;
         width: 100%;
     }
 }
 
-#page-course-view-mtubebs:has(#distraction-free-mode) nav {
+#page-course-view-mtubebs:where(.format-mtubebs):has(#distraction-free-mode) nav {
     display: none;
 }
 
-#page-course-view-mtubebs #sidemenu #course-header {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu #course-header {
     position: relative;
     padding: 1rem;
     flex-direction: column;
@@ -708,11 +727,11 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 @media (min-width: 1200px) {
-    #page-course-view-mtubebs #course-description {
+    #page-course-view-mtubebs:where(.format-mtubebs) #course-description {
         display: block !important;
     }
 
-    #page-course-view-mtubebs #sidemenu-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper {
         top: 0 !important;
         max-width: 400px;
         position: sticky;
@@ -721,63 +740,63 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 @media (max-width: 1200px) {
-    #page-course-view-mtubebs #iframecontent {
+    #page-course-view-mtubebs:where(.format-mtubebs) #iframecontent {
         width: 100%;
     }
 
-    #page-course-view-mtubebs #main-content {
+    #page-course-view-mtubebs:where(.format-mtubebs) #main-content {
         width: 100%;
         display: flex;
         flex-direction: column;
     }
 
-    #page-course-view-mtubebs #sidemenu #course-header {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu #course-header {
         padding: 1rem;
         border-radius: 0;
     }
 
-    #page-course-view-mtubebs #sidemenu {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu {
         position: relative;
         top: unset;
         margin-top: 0;
     }
 
-    #page-course-view-mtubebs #section-header {
+    #page-course-view-mtubebs:where(.format-mtubebs) #section-header {
         margin-top: 0;
     }
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) [data-for="dropdowndialog_button"] {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) [data-for="dropdowndialog_button"] {
     opacity: 0.5;
 }
 
-#page-course-view-mtubebs:not(.editing) a.icons-collapse-expand {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) a.icons-collapse-expand {
     text-decoration: none;
 }
 
-#page-course-view-mtubebs #sidemenu .activity.subsection .section span.icons-collapse-expand {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .activity.subsection .section span.icons-collapse-expand {
     height: 24px;
     width: 24px;
     font-size: 0.8203125rem;
 }
 
-#page-course-view-mtubebs #main-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #main-wrapper {
     margin-inline-start: 65px;
 }
 
-#page-course-view-mtubebs #bottombar-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #bottombar-wrapper {
     display: none !important;
     overflow: visible;
 }
 
 @media (min-width: 1200px) {
-    #page-course-view-mtubebs #header-v {
+    #page-course-view-mtubebs:where(.format-mtubebs) #header-v {
         display: none !important;
     }
 }
 
 @media (max-width: 1200px) {
-    #page-course-view-mtubebs #sidemenu-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper {
         padding: 0 !important;
         left: 65px !important;
         opacity: 1;
@@ -791,42 +810,42 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
         border-radius: 0;
     }
 
-    #page-course-view-mtubebs #sidemenu {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu {
         border: 0 !important;
         border-radius: 0 !important;
     }
 }
 
 @media (max-width: 767.98px) {
-    #page-course-view-mtubebs #main-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs) #main-wrapper {
         margin-inline-start: 0;
     }
 
-    #page-course-view-mtubebs #sidebar-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs) #sidebar-wrapper {
         display: none !important;
     }
 
-    #page-course-view-mtubebs #bottombar-wrapper {
+    #page-course-view-mtubebs:where(.format-mtubebs) #bottombar-wrapper {
         display: flex !important;
         overflow: visible;
         scrollbar-width: none;
         -ms-overflow-style: none;
     }
 
-    #page-course-view-mtubebs #bottombar-wrapper::-webkit-scrollbar {
+    #page-course-view-mtubebs:where(.format-mtubebs) #bottombar-wrapper::-webkit-scrollbar {
         display: none;
     }
 
-    #page-course-view-mtubebs #content-wrapper #iframecontent {
+    #page-course-view-mtubebs:where(.format-mtubebs) #content-wrapper #iframecontent {
         left: 0 !important;
         width: 100%;
     }
 
-    #page-course-view-mtubebs #main-wrapper #content > div {
+    #page-course-view-mtubebs:where(.format-mtubebs) #main-wrapper #content > div {
         padding: 0 !important;
     }
 
-    #page-course-view-mtubebs #bottombar > div {
+    #page-course-view-mtubebs:where(.format-mtubebs) #bottombar > div {
         display: flex !important;
         flex-direction: column;
         align-items: center;
@@ -835,12 +854,12 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 @media (max-width: 576px) {
-    #page-course-view-mtubebs #bottombar > div {
+    #page-course-view-mtubebs:where(.format-mtubebs) #bottombar > div {
         margin: 0 !important;
     }
 }
 
-#page-course-view-mtubebs #bottombar-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #bottombar-wrapper {
     order: 2;
     position: relative;
     z-index: 10;
@@ -850,21 +869,21 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     max-width: 100%;
 }
 
-#page-course-view-mtubebs #bottombar-wrapper::-webkit-scrollbar {
+#page-course-view-mtubebs:where(.format-mtubebs) #bottombar-wrapper::-webkit-scrollbar {
     display: none;
 }
 
-#page-course-view-mtubebs #main-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #main-wrapper {
     order: 1;
 }
 
-#page-course-view-mtubebs #content-wrapper .btn {
+#page-course-view-mtubebs:where(.format-mtubebs) #content-wrapper .btn {
     border: 0;
     align-items: center;
     margin: 0;
 }
 
-#page-course-view-mtubebs:not(.editing) .btn-icon.icons-collapse-expand {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .btn-icon.icons-collapse-expand {
     color: var(--bs-primary);
     fill: var(--bs-primary);
     background: var(--subtle-primary);
@@ -872,18 +891,18 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     border: 0;
 }
 
-#page-course-view-mtubebs .visually-hidden {
+#page-course-view-mtubebs:where(.format-mtubebs) .visually-hidden {
     display: none;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .activityiconcontainer {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .activityiconcontainer {
     padding: 0;
     display: flex;
     align-items: center;
     justify-content: flex-start;
 }
 
-#page-course-view-mtubebs img#course-image-background {
+#page-course-view-mtubebs:where(.format-mtubebs) img#course-image-background {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -893,7 +912,7 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     left: 0;
 }
 
-#page-course-view-mtubebs img#course-image {
+#page-course-view-mtubebs:where(.format-mtubebs) img#course-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -903,14 +922,14 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     left: 0;
 }
 
-#page-course-view-mtubebs .course-image-edit-btn {
+#page-course-view-mtubebs:where(.format-mtubebs) .course-image-edit-btn {
     opacity: 0.92;
     box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
     border-radius: 50%;
 }
 
 /* Bootstrap .ratio stretches every direct child; keep the edit control small in the corner. */
-#page-course-view-mtubebs .ratio > .course-image-edit-btn {
+#page-course-view-mtubebs:where(.format-mtubebs) .ratio > .course-image-edit-btn {
     width: auto;
     height: auto;
     inset: auto;
@@ -918,31 +937,31 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     inset-inline-end: 0.25rem;
 }
 
-#page-course-view-mtubebs .course-image-edit-btn--loading {
+#page-course-view-mtubebs:where(.format-mtubebs) .course-image-edit-btn--loading {
     pointer-events: none;
     opacity: 0.6;
 }
 
-#page-course-view-mtubebs .image-wrapper .course-image-edit-btn,
-#page-course-view-mtubebs #header-v .course-image-edit-btn,
-#page-course-view-mtubebs #header-h .course-image-edit-btn {
+#page-course-view-mtubebs:where(.format-mtubebs) .image-wrapper .course-image-edit-btn,
+#page-course-view-mtubebs:where(.format-mtubebs) #header-v .course-image-edit-btn,
+#page-course-view-mtubebs:where(.format-mtubebs) #header-h .course-image-edit-btn {
     z-index: 5;
 }
 
-#page-course-view-mtubebs #header-v .video-wrapper,
-#page-course-view-mtubebs #header-h .video-wrapper,
-#page-course-view-mtubebs #sidemenu .video-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #header-v .video-wrapper,
+#page-course-view-mtubebs:where(.format-mtubebs) #header-h .video-wrapper,
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper {
     z-index: 1;
 }
 
-#page-course-view-mtubebs #sidemenu #course-header .title {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu #course-header .title {
     z-index: 1;
     width: 100%;
     text-align: center;
 }
 
-#page-course-view-mtubebs .title-background,
-#page-course-view-mtubebs .bottom-background {
+#page-course-view-mtubebs:where(.format-mtubebs) .title-background,
+#page-course-view-mtubebs:where(.format-mtubebs) .bottom-background {
     position: absolute;
     width: 100%;
     background: linear-gradient(0deg, var(--bs-body-bg), transparent);
@@ -953,13 +972,13 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     top: 0;
 }
 
-#page-course-view-mtubebs .title-background,
-#page-course-view-mtubebs img#course-image-background {
+#page-course-view-mtubebs:where(.format-mtubebs) .title-background,
+#page-course-view-mtubebs:where(.format-mtubebs) img#course-image-background {
     filter: blur(60px);
     z-index: -1;
 }
 
-#page-course-view-mtubebs #course-info {
+#page-course-view-mtubebs:where(.format-mtubebs) #course-info {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -971,12 +990,12 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     cursor: pointer;
 }
 
-#page-course-view-mtubebs .course-contacts {
+#page-course-view-mtubebs:where(.format-mtubebs) .course-contacts {
     display: flex;
     flex-direction: column;
 }
 
-#page-course-view-mtubebs #sidemenu .video-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper {
     position: absolute;
     width: 100%;
     height: 100%;
@@ -988,28 +1007,28 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs #sidemenu .video-wrapper i,
-#page-course-view-mtubebs #header-v .video-wrapper i {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper i,
+#page-course-view-mtubebs:where(.format-mtubebs) #header-v .video-wrapper i {
     font-size: 2rem;
     color: var(--bs-white);
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs #sidemenu .video-wrapper:hover {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper:hover {
     background: rgba(0, 0, 0, 0.4);
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs #sidemenu .video-wrapper:hover i {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper:hover i {
     transform: scale(1.25);
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs .modal:has(.coursevideomodal-mtubebs) .modal-header {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal:has(.coursevideomodal-mtubebs) .modal-header {
     display: none;
 }
 
-#page-course-view-mtubebs .modal:has(.coursevideomodal-mtubebs) .coursevideo-modal-close {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal:has(.coursevideomodal-mtubebs) .coursevideo-modal-close {
     position: absolute;
     top: 0.5rem;
     inset-inline-end: 0.5rem;
@@ -1018,22 +1037,22 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
 }
 
-#page-course-view-mtubebs .modal:has(.coursevideomodal-mtubebs) .coursevideo-modal-close:hover {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal:has(.coursevideomodal-mtubebs) .coursevideo-modal-close:hover {
     opacity: 1;
 }
 
-#page-course-view-mtubebs .modal:has(.coursevideomodal-mtubebs) .modal-body {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal:has(.coursevideomodal-mtubebs) .modal-body {
     background-color: #000;
 }
 
-#page-course-view-mtubebs .modal:has(.coursevideomodal-mtubebs) .modal-body > div {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal:has(.coursevideomodal-mtubebs) .modal-body > div {
     height: 0;
     width: 100%;
     padding-bottom: 56.25%;
     position: relative;
 }
 
-#page-course-view-mtubebs .modal:has(.coursevideomodal-mtubebs) .modal-body iframe {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal:has(.coursevideomodal-mtubebs) .modal-body iframe {
     position: absolute;
     top: 0;
     left: 0;
@@ -1042,7 +1061,7 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs .image-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) .image-wrapper {
     max-width: 300px;
     margin-bottom: 1rem;
     border-radius: 1rem;
@@ -1050,26 +1069,26 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
     width: 100%;
 }
 
-#page-course-view-mtubebs .image-wrapper > div {
+#page-course-view-mtubebs:where(.format-mtubebs) .image-wrapper > div {
     width: 100%;
     height: 0;
     position: relative;
     padding-bottom: 56.25%;
 }
 
-#page-course-view-mtubebs .modal-content {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal-content {
     border: 0;
     border-radius: 1rem;
 }
 
-#page-course-view-mtubebs .reportmodal-mtubebs .modal-dialog {
+#page-course-view-mtubebs:where(.format-mtubebs) .reportmodal-mtubebs .modal-dialog {
     max-width: 1180px;
     width: calc(100% - 2rem);
     min-height: 50vh;
     margin-top: 1.75rem;
 }
 
-#page-course-view-mtubebs .reportmodal-mtubebs img.icon {
+#page-course-view-mtubebs:where(.format-mtubebs) .reportmodal-mtubebs img.icon {
     width: auto;
     height: 32px;
 }
@@ -1115,48 +1134,48 @@ body:where(.format-mtubebs):not(.editing) .activity.subsection .section-item .co
 }
 
 body.format-mtubebs .modal.jelly-anim .modal-dialog,
-#page-course-view-mtubebs .modal.jelly-anim .modal-dialog {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal.jelly-anim .modal-dialog {
     animation: jellyIn 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
     transform-origin: center;
 }
 
 body.format-mtubebs .modal.jelly-anim-out .modal-dialog,
-#page-course-view-mtubebs .modal.jelly-anim-out .modal-dialog {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal.jelly-anim-out .modal-dialog {
     animation: jellyOut 0.35s ease-in;
     transform-origin: center;
 }
 
 body.format-mtubebs .modal.jelly-anim-deny .modal-dialog,
-#page-course-view-mtubebs .modal.jelly-anim-deny .modal-dialog {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal.jelly-anim-deny .modal-dialog {
     animation: jellyDeny 0.45s ease-in-out;
     transform-origin: center;
 }
 
 body.format-mtubebs .modal.mtubebs-modal-outside-deny,
-#page-course-view-mtubebs .modal.mtubebs-modal-outside-deny {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal.mtubebs-modal-outside-deny {
     transition: background-color 0.2s ease;
 }
 
 body.format-mtubebs .modal.mtubebs-modal-outside-deny.show,
-#page-course-view-mtubebs .modal.mtubebs-modal-outside-deny.show {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal.mtubebs-modal-outside-deny.show {
     background-color: rgba(0, 0, 0, 0.62);
 }
 
-#page-course-view-mtubebs .activity-item .activity-completion button,
-#page-course-view-mtubebs .activity-item .activity-completion a[role="button"] {
+#page-course-view-mtubebs:where(.format-mtubebs) .activity-item .activity-completion button,
+#page-course-view-mtubebs:where(.format-mtubebs) .activity-item .activity-completion a[role="button"] {
     min-height: unset;
     height: unset;
 }
 
-#page-course-view-mtubebs .activity-item .activity-completion,
-#page-course-view-mtubebs:not(.editing) .activity-item .activity-groupmode-info .groupmode-information {
+#page-course-view-mtubebs:where(.format-mtubebs) .activity-item .activity-completion,
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .activity-item .activity-groupmode-info .groupmode-information {
     line-height: 1;
     height: 22.5px;
     display: flex;
     align-items: center;
 }
 
-#page-course-view-mtubebs .section-menu-dropdown {
+#page-course-view-mtubebs:where(.format-mtubebs) .section-menu-dropdown {
     max-height: 350px;
     overflow-y: auto;
     scrollbar-width: thin;
@@ -1165,7 +1184,7 @@ body.format-mtubebs .modal.mtubebs-modal-outside-deny.show,
     max-width: 400px;
 }
 
-#page-course-view-mtubebs #section-header .section-menu-dropdown {
+#page-course-view-mtubebs:where(.format-mtubebs) #section-header .section-menu-dropdown {
     top: 0 !important;
     left: 0 !important;
 }
@@ -1189,7 +1208,7 @@ body.format-mtubebs .modal.mtubebs-modal-outside-deny.show,
     color: var(--bs-primary) !important;
 }
 
-#page-course-view-mtubebs:not(.editing) .activity-item .activity-completion button.btn:hover {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .activity-item .activity-completion button.btn:hover {
     color: unset;
 }
 
@@ -1317,16 +1336,17 @@ body.format-mtubebs .modal.mtubebs-modal-outside-deny.show,
     z-index: 1;
 }
 
-#page-course-view-mtubebs #section-header-wrapper button:is(#previous-section, #next-section, #section-menu-toggle-list) {
+#page-course-view-mtubebs:where(.format-mtubebs) #section-header-wrapper
+button:is(#previous-section, #next-section, #section-menu-toggle-list) {
     display: block;
 }
 
-#page-course-view-mtubebs:is([data-sectionid="-1"], :not([data-sectionid])) #section-header-wrapper
+#page-course-view-mtubebs:where(.format-mtubebs):is([data-sectionid="-1"], :not([data-sectionid])) #section-header-wrapper
 button:is(#previous-section, #next-section, #section-menu-toggle-list) {
     display: none;
 }
 
-#page-course-view-mtubebs #timeline-wrapper .modal-body {
+#page-course-view-mtubebs:where(.format-mtubebs) #timeline-wrapper .modal-body {
     min-height: 100px;
 }
 
@@ -1342,13 +1362,13 @@ button:is(#previous-section, #next-section, #section-menu-toggle-list) {
     z-index: -1;
 }
 
-#page-course-view-mtubebs #main-content {
+#page-course-view-mtubebs:where(.format-mtubebs) #main-content {
     max-width: calc(1330px + 2rem);
     max-height: 100%;
     height: 100%;
 }
 
-#page-course-view-mtubebs.theme-academi.pagelayout-course [data-region="mainpage"] {
+#page-course-view-mtubebs:where(.format-mtubebs).theme-academi.pagelayout-course [data-region="mainpage"] {
     margin: 0;
 }
 
@@ -1381,24 +1401,24 @@ body:where(.format-mtubebs):not(:has(#secondarymenu-side li)) #secondarymenu-tog
     display: none !important;
 }
 
-#page-course-view-mtubebs.pagelayout-course:not(.editing) .activity-item.hiddenactivity {
+#page-course-view-mtubebs:where(.format-mtubebs).pagelayout-course:not(.editing) .activity-item.hiddenactivity {
     background-color: transparent;
 }
 
-#page-course-view-mtubebs li.activity:not(.subsection):has(.activity-item.hiddenactivity) {
+#page-course-view-mtubebs:where(.format-mtubebs) li.activity:not(.subsection):has(.activity-item.hiddenactivity) {
     opacity: 0.75;
     filter: grayscale(1);
 }
 
 @media (max-width: 480px) {
-    #page-course-view-mtubebs .delegated-section .btn-icon {
+    #page-course-view-mtubebs:where(.format-mtubebs) .delegated-section .btn-icon {
         width: 24px;
         height: 24px;
         font-size: 0.8203125rem;
     }
 }
 
-#page-course-view-mtubebs #main-wrapper #section-header-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) #main-wrapper #section-header-wrapper {
     width: calc(100% + 1.5rem) !important;
     margin-inline-start: -0.75rem;
 }
@@ -1408,7 +1428,7 @@ body:where(.format-mtubebs):not(:has(#secondarymenu-side li)) #secondarymenu-tog
     margin-bottom: 0.5rem;
 }
 
-#page-course-view-mtubebs #sidemenu-wrapper #sideinfo-toggle {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper #sideinfo-toggle {
     top: 3rem;
     left: -24px;
     background: var(--subtle-primary);
@@ -1420,32 +1440,32 @@ body:where(.format-mtubebs):not(:has(#secondarymenu-side li)) #secondarymenu-tog
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs #sidemenu-wrapper #sideinfo-toggle:hover {
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu-wrapper #sideinfo-toggle:hover {
     width: 36px;
     left: -36px;
     transition: all 0.3s ease-in-out;
 }
 
-#page-course-view-mtubebs .modal-content:has(#video-info-wrapper) {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal-content:has(#video-info-wrapper) {
     height: auto;
 }
 
-#page-course-view-mtubebs .activity-item .activity-completion button.btn:focus,
-#page-course-view-mtubebs .activity-item .activity-restriction.btn:focus {
+#page-course-view-mtubebs:where(.format-mtubebs) .activity-item .activity-completion button.btn:focus,
+#page-course-view-mtubebs:where(.format-mtubebs) .activity-item .activity-restriction.btn:focus {
     box-shadow: none;
 }
 
-#admin-formatoptions .form-defaultinfo,
-#admin-formatoptions .form-textarea,
-#admin-formatoptions .textarea {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) #admin-formatoptions .form-defaultinfo,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) #admin-formatoptions .form-textarea,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) #admin-formatoptions .textarea {
     display: none;
 }
 
-#admin-formatoptions .form-description {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) #admin-formatoptions .form-description {
     margin: 0 !important;
 }
 
-#customnodegroup :is([name="node-name"], [name="node-icon"]) {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) #customnodegroup :is([name="node-name"], [name="node-icon"]) {
     max-width: 150px;
 }
 
@@ -1465,25 +1485,25 @@ body:where(.format-mtubebs):not(:has(#secondarymenu-side li)) #secondarymenu-tog
     padding: 0.35rem 0.5rem;
 }
 
-#page-course-view-mtubebs li.activity .activity-badges .badge {
+#page-course-view-mtubebs:where(.format-mtubebs) li.activity .activity-badges .badge {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-#page-course-view-mtubebs li.activity .activity-item .activity-groupmode-info {
+#page-course-view-mtubebs:where(.format-mtubebs) li.activity .activity-item .activity-groupmode-info {
     align-self: center;
     margin: 0;
     padding: 0;
     border: 0;
 }
 
-#page-course-view-mtubebs:not(.editing) .groupmode-icon-info {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) .groupmode-icon-info {
     display: none;
 }
 
 /* Container query context on activity lists */
-#page-course-view-mtubebs :is(ul.section, [data-for="cmlist"], #course-description) {
+#page-course-view-mtubebs:where(.format-mtubebs) :is(ul.section, [data-for="cmlist"], #course-description) {
     /* stylelint-disable-next-line csstree/validator */
     container-type: inline-size;
 }
@@ -1548,7 +1568,7 @@ body:where(.format-mtubebs):not(:has(#more-menu .d-flex)) #more-menu-wrapper {
     transition: all 0.3s ease-in-out;
 }
 
-span[data-fieldtype="text"]:has(input[type="color"]) {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) span[data-fieldtype="text"]:has(input[type="color"]) {
     display: flex;
 }
 
@@ -1573,13 +1593,13 @@ span[data-fieldtype="text"]:has(input[type="color"]) {
     border-radius: 0;
 }
 
-#page-course-view-mtubebs .modal #sidemenu-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal #sidemenu-wrapper {
     width: 100% !important;
     left: 0 !important;
     position: relative;
 }
 
-#page-course-view-mtubebs .modal #sidemenu .sidemenu-modal-close {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal #sidemenu .sidemenu-modal-close {
     position: absolute;
     top: 0.75rem;
     right: 0.75rem;
@@ -1592,12 +1612,12 @@ span[data-fieldtype="text"]:has(input[type="color"]) {
     padding: 0;
 }
 
-#page-course-view-mtubebs .modal #sidemenu .sidemenu-modal-close:hover {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal #sidemenu .sidemenu-modal-close:hover {
     background: rgba(0, 0, 0, 0.65);
     color: #fff;
 }
 
-#page-course-view-mtubebs .modal-dialog:has(#sidemenu-wrapper) .modal-content {
+#page-course-view-mtubebs:where(.format-mtubebs) .modal-dialog:has(#sidemenu-wrapper) .modal-content {
     height: 100%;
 }
 
@@ -1625,12 +1645,13 @@ span[data-fieldtype="text"]:has(input[type="color"]) {
     margin: 0;
 }
 
-#page-course-view-mtubebs:not(.editing) [data-bs-toggle="collapse"].collapsed .toggle-button.expanded-icon,
-#page-course-view-mtubebs:not(.editing) [data-bs-toggle="collapse"]:not(.collapsed) .toggle-button.collapsed-icon {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) [data-bs-toggle="collapse"].collapsed .toggle-button.expanded-icon,
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) [data-bs-toggle="collapse"]:not(.collapsed)
+.toggle-button.collapsed-icon {
     display: none !important;
 }
 
-#page-course-view-mtubebs:not(.editing) [data-bs-toggle="collapse"] .toggle-button {
+#page-course-view-mtubebs:where(.format-mtubebs):not(.editing) [data-bs-toggle="collapse"] .toggle-button {
     width: 30px;
     height: 30px;
     font-size: 13px;
@@ -1641,23 +1662,24 @@ span[data-fieldtype="text"]:has(input[type="color"]) {
 }
 
 /* MooTube Basic fullscreen-capable modals (grades). */
-.modal.mtubebs-modal-fullscreen-capable {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable {
     overflow: hidden;
 }
 
-body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
+body:where(.format-mtubebs).modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
     overflow: hidden !important;
 }
 
-.modal.mtubebs-modal-fullscreen-capable:not(.fullscreen) .exitfullscreen {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable:not(.fullscreen)
+.exitfullscreen {
     display: none;
 }
 
-.modal.mtubebs-modal-fullscreen-capable.fullscreen .enterfullscreen {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable.fullscreen .enterfullscreen {
     display: none;
 }
 
-.modal.mtubebs-modal-fullscreen-capable.fullscreen .modal-dialog {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable.fullscreen .modal-dialog {
     height: 100% !important;
     margin: 0 !important;
     max-height: 100% !important;
@@ -1665,15 +1687,15 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
     width: 100% !important;
 }
 
-.modal.mtubebs-modal-fullscreen-capable.fullscreen .modal-content {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable.fullscreen .modal-content {
     border-radius: 0 !important;
     height: 100% !important;
     max-height: 100% !important;
 }
 
 @media (max-width: 768px) {
-    .modal.mtubebs-modal-fullscreen-capable .modal-dialog,
-    #page-course-view-mtubebs .modal.mtubebs-modal-fullscreen-capable .modal-dialog {
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable .modal-dialog,
+    #page-course-view-mtubebs:where(.format-mtubebs) .modal.mtubebs-modal-fullscreen-capable .modal-dialog {
         height: 100%;
         margin: 0;
         max-height: 100%;
@@ -1682,29 +1704,31 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
         width: 100%;
     }
 
-    .modal.mtubebs-modal-fullscreen-capable .modal-dialog.modal-dialog-centered {
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable
+    .modal-dialog.modal-dialog-centered {
         align-items: stretch;
         min-height: 100%;
     }
 
-    .modal.mtubebs-modal-fullscreen-capable .modal-content,
-    #page-course-view-mtubebs .modal.mtubebs-modal-fullscreen-capable .modal-content {
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable .modal-content,
+    #page-course-view-mtubebs:where(.format-mtubebs) .modal.mtubebs-modal-fullscreen-capable .modal-content {
         border-radius: 0;
         height: 100%;
         max-height: 100%;
     }
 
-    .modal.mtubebs-modal-fullscreen-capable .modal-header .enterfullscreen {
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .modal.mtubebs-modal-fullscreen-capable .modal-header
+    .enterfullscreen {
         display: none;
     }
 
-    .reportmodal-mtubebs .modal-body,
-    .reportmodal-mtubebs .grade-wrapper {
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .modal-body,
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .grade-wrapper {
         min-height: 0;
     }
 }
 
-.reportmodal-mtubebs .modal-dialog {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .modal-dialog {
     margin-top: 1.75rem;
     margin-bottom: 1.75rem;
     max-height: calc(100dvh - 3.5rem);
@@ -1714,7 +1738,7 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
     width: calc(100% - 2rem);
 }
 
-.reportmodal-mtubebs .modal-content {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .modal-content {
     display: flex;
     flex-direction: column;
     /* As tall as the activity modal: the viewport less the dialog margins. */
@@ -1724,14 +1748,14 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
     overflow: hidden;
 }
 
-.reportmodal-mtubebs .modal-header {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .modal-header {
     flex-shrink: 0;
 }
 
 /* Moodle ModalFactory defaults to scrollable=true (Bootstrap modal-dialog-scrollable).
    That adds overflow-y:auto on .modal-body and duplicates our inner wrapper scrollbars. */
-.reportmodal-mtubebs .modal-dialog-scrollable .modal-body,
-.reportmodal-mtubebs .modal-body {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .modal-dialog-scrollable .modal-body,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .modal-body {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -1740,7 +1764,7 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
     position: relative;
 }
 
-.reportmodal-mtubebs .grade-wrapper {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .grade-wrapper {
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
@@ -1748,30 +1772,30 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
     padding: 1rem;
 }
 
-.reportmodal-mtubebs .grade-wrapper .mtubebs-grade-report-content,
-.reportmodal-mtubebs .grade-wrapper .user-report-container,
-.reportmodal-mtubebs .grade-wrapper .no-overflow {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .grade-wrapper .mtubebs-grade-report-content,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .grade-wrapper .user-report-container,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .grade-wrapper .no-overflow {
     overflow: visible;
 }
 
-.reportmodal-mtubebs .grade-wrapper .user-grade {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs .grade-wrapper .user-grade {
     margin-bottom: 0;
 }
 
-.reportmodal-mtubebs img.icon {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .reportmodal-mtubebs img.icon {
     height: 32px;
     width: auto;
 }
 
-#page-course-view-mtubebs .toast-wrapper {
+#page-course-view-mtubebs:where(.format-mtubebs) .toast-wrapper {
     z-index: 2000;
 }
 
-.course-format-options-form [data-name="coursecontactseditor"] {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .course-format-options-form [data-name="coursecontactseditor"] {
     width: 100%;
 }
 
-.mtubebs-format-section-description {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-format-section-description {
     background-color: var(--bs-primary-bg-subtle);
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
@@ -1802,21 +1826,21 @@ body.modal-open:has(.mtubebs-modal-fullscreen-capable.show) {
 
 /* Distraction-free mode: an activity page fills the window, over the navbar. */
 /* #page scrolls instead, and themes like Academi would add the document's scrollbar to it. */
-html:has(> body.mtubebs-distraction-free),
-body.mtubebs-distraction-free {
+html:has(> body:where(.format-mtubebs).mtubebs-distraction-free),
+body:where(.format-mtubebs).mtubebs-distraction-free {
     overflow: hidden;
 }
 
-body.mtubebs-distraction-free {
+body:where(.format-mtubebs).mtubebs-distraction-free {
     --mtubebs-df-bar-height: 60px;
 }
 
 /* The Boost MBL quiz attempt bar hides #activity-nav, so there is nothing to leave room for. */
-body.mtubebs-distraction-free:has(.mbl-quiz-bar) {
+body:where(.format-mtubebs).mtubebs-distraction-free:has(.mbl-quiz-bar) {
     --mtubebs-df-bar-height: 0;
 }
 
-body.mtubebs-distraction-free #page {
+body:where(.format-mtubebs).mtubebs-distraction-free #page {
     position: fixed;
     inset: var(--mtubebs-df-bar-height) 0 0;
     z-index: 1031;
@@ -1836,12 +1860,12 @@ body.mtubebs-distraction-free #page {
  * The page covers the theme's header, but shows it wherever it moves aside for a panel.
  * Not display: none, because Academi and Boost's drawers.js still measure these.
  */
-body.mtubebs-distraction-free #page-wrapper > :is(.navbar, .header-main, .secondary-navigation) {
+body:where(.format-mtubebs).mtubebs-distraction-free #page-wrapper > :is(.navbar, .header-main, .secondary-navigation) {
     visibility: hidden;
 }
 
 /* Across the window, outside #page: an open drawer narrows the page but leaves the bar alone. */
-body.mtubebs-distraction-free > #activity-nav {
+body:where(.format-mtubebs).mtubebs-distraction-free > #activity-nav {
     position: fixed;
     inset: 0 0 auto;
     z-index: 1052;
@@ -1851,7 +1875,7 @@ body.mtubebs-distraction-free > #activity-nav {
     border-bottom: 1px solid var(--bs-border-color);
 }
 
-body.mtubebs-distraction-free .activity-nav-actions {
+body:where(.format-mtubebs).mtubebs-distraction-free .activity-nav-actions {
     display: flex;
     align-self: stretch;
     align-items: center;
@@ -1859,7 +1883,7 @@ body.mtubebs-distraction-free .activity-nav-actions {
 }
 
 /* A navbar only for the user menu's styles, so it stays in the bar and adds nothing of its own. */
-body.mtubebs-distraction-free .mtubebs-nav-usermenu.navbar.fixed-top {
+body:where(.format-mtubebs).mtubebs-distraction-free .mtubebs-nav-usermenu.navbar.fixed-top {
     position: static;
     height: 100%;
     margin: 0;
@@ -1868,24 +1892,24 @@ body.mtubebs-distraction-free .mtubebs-nav-usermenu.navbar.fixed-top {
     border: 0;
 }
 
-body.mtubebs-distraction-free #activity-nav .btn {
+body:where(.format-mtubebs).mtubebs-distraction-free #activity-nav .btn {
     margin-bottom: 0 !important;
 }
 
 /* The video player's open panels are inside #page, so #page has to come above the bar for them to cover it. */
-body.mtubebs-distraction-free:has(#interactivevideo-container.chapter-open, .iv-sidebar:not(.hide)) #page {
+body:where(.format-mtubebs).mtubebs-distraction-free:has(#interactivevideo-container.chapter-open, .iv-sidebar:not(.hide)) #page {
     z-index: 1053;
 }
 
-body.mtubebs-distraction-free :is(#page-footer, footer) {
+body:where(.format-mtubebs).mtubebs-distraction-free :is(#page-footer, footer) {
     display: none !important;
 }
 
-body.mtubebs-distraction-free #page .main-inner {
+body:where(.format-mtubebs).mtubebs-distraction-free #page .main-inner {
     margin-top: 0;
 }
 
-body.mtubebs-distraction-free :is(.drawer-toggles .drawer-toggler, [data-region="fixed-drawer"]) {
+body:where(.format-mtubebs).mtubebs-distraction-free :is(.drawer-toggles .drawer-toggler, [data-region="fixed-drawer"]) {
     z-index: 1051;
 }
 
@@ -1893,7 +1917,7 @@ body.mtubebs-distraction-free :is(.drawer-toggles .drawer-toggler, [data-region=
  * Below the bar, down to the window's edge, and solid. !important undoes the small card Boost anchors
  * next to the content on limited-width pages, whose low z-index would leave the navbar showing above it.
  */
-body.mtubebs-distraction-free [data-region="fixed-drawer"] {
+body:where(.format-mtubebs).mtubebs-distraction-free [data-region="fixed-drawer"] {
     top: var(--mtubebs-df-bar-height) !important;
     height: calc(100% - var(--mtubebs-df-bar-height)) !important;
     max-height: none !important;
@@ -1903,36 +1927,36 @@ body.mtubebs-distraction-free [data-region="fixed-drawer"] {
     background: var(--bs-body-bg);
 }
 
-body.mtubebs-distraction-free .drawer.drawer-right.show {
+body:where(.format-mtubebs).mtubebs-distraction-free .drawer.drawer-right.show {
     left: auto !important;
     right: 0 !important;
     border-left: 1px solid var(--bs-border-color);
 }
 
-body.mtubebs-distraction-free .drawer.drawer-left.show {
+body:where(.format-mtubebs).mtubebs-distraction-free .drawer.drawer-left.show {
     left: 0 !important;
     right: auto !important;
     border-right: 1px solid var(--bs-border-color);
 }
 
 /* Moove prints the title as a bare heading. */
-body.mtubebs-distraction-free-nomod #page-header :is(.page-context-header, h1) {
+body:where(.format-mtubebs).mtubebs-distraction-free-nomod #page-header :is(.page-context-header, h1) {
     display: none !important;
 }
 
 /* The course menu moves to an off-canvas panel. */
-body.mtubebs-distraction-free-nomod .secondary-navigation {
+body:where(.format-mtubebs).mtubebs-distraction-free-nomod .secondary-navigation {
     display: none;
 }
 
-.activity-nav-back:has(.mtubebs-course-menu-toggle) {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .activity-nav-back:has(.mtubebs-course-menu-toggle) {
     display: flex;
     align-items: center;
     gap: 0.25rem;
 }
 
 /* The course page's Menu button, whose rules are scoped to that page. */
-.activity-nav-back .btn.mtubebs-course-menu-toggle {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .activity-nav-back .btn.mtubebs-course-menu-toggle {
     height: 36px;
     width: 36px;
     padding: 0;
@@ -1946,29 +1970,29 @@ body.mtubebs-distraction-free-nomod .secondary-navigation {
 }
 
 @media (max-width: 767.98px) {
-    .activity-nav-back .btn.mtubebs-course-menu-toggle {
+    :where(.format-mtubebs, #page-admin-setting-format_mtubebs) .activity-nav-back .btn.mtubebs-course-menu-toggle {
         height: 30px;
         width: 30px;
         font-size: 0.9rem;
     }
 }
 
-.offcanvas.mtubebs-course-menu {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .offcanvas.mtubebs-course-menu {
     z-index: 1061;
     box-shadow: none;
 }
 
-.mtubebs-course-menu .nav-link {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-course-menu .nav-link {
     color: var(--bs-body-color);
     border-radius: 0.5rem;
 }
 
-.mtubebs-course-menu .nav-link.active,
-.mtubebs-course-menu a.nav-link:hover {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-course-menu .nav-link.active,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-course-menu a.nav-link:hover {
     background-color: var(--bs-tertiary-bg);
 }
 
-.mtubebs-course-menu .nav-link.active {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-course-menu .nav-link.active {
     font-weight: 600;
 }
 
@@ -1979,106 +2003,127 @@ body.mtubebs-distraction-free-nomod .secondary-navigation {
 
 /* Icon picker vendor CSS hardcodes a white panel. Theme it for Boost dark mode.
    Higher specificity is required because iconpicker-1.5.0.css is injected after this file. */
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content {
     background: var(--bs-body-bg);
     color: var(--bs-body-color);
     box-shadow: 0 0 24px -8px rgba(0, 0, 0, 0.55);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search {
     border-bottom-color: var(--bs-border-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search > input#IconPickerSearch {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search > input#IconPickerSearch {
     color: var(--bs-body-color);
     background: var(--bs-body-bg);
     border-color: var(--bs-border-color);
     box-shadow: none;
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search > input#IconPickerSearch:hover,
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search > input#IconPickerSearch:focus {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search > input#IconPickerSearch:hover,
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search > input#IconPickerSearch:focus {
     border-color: var(--bs-emphasis-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search > i.placeholder-icon {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search > i.placeholder-icon {
     color: var(--bs-secondary-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search > input#IconPickerSearch:hover + i.placeholder-icon,
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search > input#IconPickerSearch:focus + i.placeholder-icon {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search > input#IconPickerSearch:hover + i.placeholder-icon,
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search > input#IconPickerSearch:focus + i.placeholder-icon {
     color: var(--bs-body-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search-results p.ip-no-results-found {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search-results p.ip-no-results-found {
     color: var(--bs-secondary-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-area:before {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-area:before {
     box-shadow: none;
     background: linear-gradient(to bottom, transparent, var(--bs-body-bg));
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search-results > * > i,
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-area > i {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search-results > * > i,
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-area > i {
     color: var(--bs-body-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-search-results > * > i:hover,
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-area > i:hover {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-search-results > * > i:hover,
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-area > i:hover {
     background: var(--bs-tertiary-bg);
     box-shadow: 0 0 16px -6px rgba(0, 0, 0, 0.65);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-area > a.ip-show-all-icons {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-area > a.ip-show-all-icons {
     background: var(--bs-body-bg);
     color: var(--bs-body-color);
     border-color: var(--bs-border-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-area > a.ip-show-all-icons:hover {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-area > a.ip-show-all-icons:hover {
     color: var(--bs-body-bg);
     border-color: var(--bs-emphasis-color);
     background: var(--bs-emphasis-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-footer {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-footer {
     border-top-color: var(--bs-border-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-footer a.cancel {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-footer a.cancel {
     color: var(--bs-body-color);
     border-color: var(--bs-border-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerModal .ip-icons-content .ip-icons-footer a.cancel:hover {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerModal .ip-icons-content
+.ip-icons-footer a.cancel:hover {
     color: var(--bs-body-bg);
     border-color: var(--bs-emphasis-color);
     background: var(--bs-emphasis-color);
 }
 
-[data-bs-theme="dark"] div#IconPickerLoading {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerLoading {
     background: var(--bs-body-bg);
 }
 
-[data-bs-theme="dark"] div#IconPickerLoading > svg circle {
+[data-bs-theme="dark"] :where(.format-mtubebs, #page-admin-setting-format_mtubebs) div#IconPickerLoading > svg circle {
     fill: var(--bs-body-color);
 }
 
 /* Dark mode color-scheme on selects so OS/browser renders native picker popup and scrollbars in dark theme */
-:is([data-bs-theme="dark"], body[data-bs-theme="dark"], html[data-bs-theme="dark"]) :is(.format-mtubebs, #page-course-view-mtubebs, .modal) :is(select, .form-select),
+:is([data-bs-theme="dark"], body[data-bs-theme="dark"], html[data-bs-theme="dark"])
+:is(.format-mtubebs, #page-course-view-mtubebs, .modal) :is(select, .form-select),
 :is(.format-mtubebs, #page-course-view-mtubebs, .modal)[data-bs-theme="dark"] :is(select, .form-select) {
     color-scheme: dark;
 }
 
 /* Dark mode option and optgroup styling across all selects */
-:is([data-bs-theme="dark"], body[data-bs-theme="dark"], html[data-bs-theme="dark"]) :is(.format-mtubebs, #page-course-view-mtubebs, .modal) :is(select, .form-select) option,
+:is([data-bs-theme="dark"], body[data-bs-theme="dark"], html[data-bs-theme="dark"])
+:is(.format-mtubebs, #page-course-view-mtubebs, .modal) :is(select, .form-select) option,
 :is(.format-mtubebs, #page-course-view-mtubebs, .modal)[data-bs-theme="dark"] :is(select, .form-select) option {
     background-color: var(--bs-body-bg, #1d2125) !important;
     color: var(--bs-body-color, #dee2e6) !important;
 }
 
-:is([data-bs-theme="dark"], body[data-bs-theme="dark"], html[data-bs-theme="dark"]) :is(.format-mtubebs, #page-course-view-mtubebs, .modal) :is(select, .form-select) optgroup,
+:is([data-bs-theme="dark"], body[data-bs-theme="dark"], html[data-bs-theme="dark"])
+:is(.format-mtubebs, #page-course-view-mtubebs, .modal) :is(select, .form-select) optgroup,
 :is(.format-mtubebs, #page-course-view-mtubebs, .modal)[data-bs-theme="dark"] :is(select, .form-select) optgroup {
     background-color: var(--bs-body-bg, #1d2125);
     color: var(--bs-secondary-color, #adb5bd);
@@ -2086,28 +2131,28 @@ body.mtubebs-distraction-free-nomod .secondary-navigation {
 
 /* Custom grade table of the grades popup. */
 /* The container keeps the core class for printing, but not core's light box, which ignores dark mode. */
-div.mtubebs-gradetable.user-report-container {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) div.mtubebs-gradetable.user-report-container {
     margin: 0;
     padding: 0;
     background-color: transparent;
 }
 
-.mtubebs-gradetable-wrap {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-wrap {
     position: relative;
     overflow-x: auto;
     border: 1px solid var(--bs-border-color);
     border-radius: 1rem;
 }
 
-.mtubebs-gradetable-table {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table {
     width: 100%;
     margin: 0;
     border-collapse: collapse;
     color: var(--bs-body-color);
 }
 
-.mtubebs-gradetable-table th,
-.mtubebs-gradetable-table td {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table th,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table td {
     padding: .75rem 1rem;
     border: 0;
     background: none;
@@ -2116,58 +2161,58 @@ div.mtubebs-gradetable.user-report-container {
     vertical-align: middle;
 }
 
-.mtubebs-gradetable-table thead th {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table thead th {
     font-weight: 600;
     color: var(--bs-secondary-color);
     white-space: nowrap;
 }
 
-.mtubebs-gradetable-table tbody tr {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table tbody tr {
     border-top: 1px solid var(--bs-border-color);
 }
 
-.mtubebs-gradetable-table .mtubebs-gradetable-col-item {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-col-item {
     min-width: 14rem;
     padding-left: calc(1rem + (var(--mtubebs-gradetable-depth, 1) - 1) * 1.5rem);
 }
 
-.mtubebs-gradetable-table .mtubebs-gradetable-col-status {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-col-status {
     width: 9rem;
 }
 
-.mtubebs-gradetable-table .mtubebs-gradetable-col-due {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-col-due {
     width: 9rem;
 }
 
-.mtubebs-gradetable-table .mtubebs-gradetable-col-weight,
-.mtubebs-gradetable-table .mtubebs-gradetable-col-grade {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-col-weight,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-col-grade {
     width: 7rem;
     text-align: right;
 }
 
-.mtubebs-gradetable-name {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-name {
     display: block;
     color: var(--bs-body-color);
 }
 
-a.mtubebs-gradetable-name:hover {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) a.mtubebs-gradetable-name:hover {
     color: var(--bs-link-hover-color);
 }
 
-.mtubebs-gradetable-type,
-.mtubebs-gradetable-due-time,
-.mtubebs-gradetable-note,
-.mtubebs-gradetable-grademax {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-type,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-due-time,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-note,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-grademax {
     display: block;
     font-size: .875rem;
     color: var(--bs-secondary-color);
 }
 
-.mtubebs-gradetable-due-date {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-due-date {
     display: block;
 }
 
-.mtubebs-gradetable-pill {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-pill {
     display: inline-flex;
     align-items: center;
     gap: .25rem;
@@ -2181,47 +2226,49 @@ a.mtubebs-gradetable-name:hover {
     background-color: var(--bs-tertiary-bg);
 }
 
-.mtubebs-gradetable-pill .icon {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-pill .icon {
     width: .875rem;
     height: .875rem;
     margin: 0;
     font-size: .875rem;
 }
 
-.mtubebs-gradetable-pill.is-passed {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-pill.is-passed {
     color: var(--bs-success-text-emphasis);
     background-color: var(--bs-success-bg-subtle);
 }
 
-.mtubebs-gradetable-pill.is-failed {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-pill.is-failed {
     color: var(--bs-danger-text-emphasis);
     background-color: var(--bs-danger-bg-subtle);
 }
 
-.mtubebs-gradetable-pill.is-overdue {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-pill.is-overdue {
     color: var(--bs-warning-text-emphasis);
     background-color: var(--bs-warning-bg-subtle);
 }
 
-.mtubebs-gradetable-table .mtubebs-gradetable-category > th {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-category > th {
     font-weight: 600;
     background-color: var(--bs-tertiary-bg);
 }
 
-.mtubebs-gradetable-table .mtubebs-gradetable-total .mtubebs-gradetable-name,
-.mtubebs-gradetable-table .mtubebs-gradetable-total .mtubebs-gradetable-col-grade {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-total
+.mtubebs-gradetable-name,
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .mtubebs-gradetable-total
+.mtubebs-gradetable-col-grade {
     font-weight: 600;
 }
 
-.mtubebs-gradetable-table tbody tr.mtubebs-gradetable-total.is-course {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table tbody tr.mtubebs-gradetable-total.is-course {
     border-top-width: 2px;
 }
 
-.mtubebs-gradetable-table .is-hidden .mtubebs-gradetable-name {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-table .is-hidden .mtubebs-gradetable-name {
     color: var(--bs-secondary-color);
 }
 
-.mtubebs-gradetable-hidden {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-hidden {
     display: inline-block;
     margin-top: .25rem;
     padding: 0 .5rem;
@@ -2233,12 +2280,12 @@ a.mtubebs-gradetable-name:hover {
     background-color: var(--bs-secondary-bg);
 }
 
-.mtubebs-gradetable-feedback {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback {
     margin-top: .25rem;
     font-size: .875rem;
 }
 
-.mtubebs-gradetable-feedback > summary {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback > summary {
     display: inline-flex;
     align-items: center;
     gap: .125rem;
@@ -2248,26 +2295,26 @@ a.mtubebs-gradetable-name:hover {
     list-style: none;
 }
 
-.mtubebs-gradetable-feedback > summary::-webkit-details-marker {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback > summary::-webkit-details-marker {
     display: none;
 }
 
-.mtubebs-gradetable-feedback > summary .icon {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback > summary .icon {
     margin: 0;
     font-size: .75rem;
     transition: transform .15s ease-in-out;
 }
 
-.mtubebs-gradetable-feedback:not([open]) > summary .icon {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback:not([open]) > summary .icon {
     transform: rotate(-90deg);
 }
 
-.mtubebs-gradetable-feedback-body {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback-body {
     margin-top: .25rem;
     color: var(--bs-secondary-color);
 }
 
-.mtubebs-gradetable-feedback-body > :last-child {
+:where(.format-mtubebs, #page-admin-setting-format_mtubebs) .mtubebs-gradetable-feedback-body > :last-child {
     margin-bottom: 0;
 }
 

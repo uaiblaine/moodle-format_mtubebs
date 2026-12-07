@@ -1,0 +1,30 @@
+# Mustache Lint baseline
+#
+# Mustache Lint messages accepted for this plugin's templates. Read by the Mustache Lint step of the
+# moodle-an-hochschulen/moodle-workflows Moodle Plugin CI workflow (and by mdl ci).
+#
+# Format: one message per line as "<template path>: <message>", the message normalised as the
+# workflow log prints it (no line number, no HTML extract in parentheses).
+# Lines starting with # and empty lines are ignored.
+
+# Overrides of core_courseformat templates: one list item that the calling template places inside its
+# list, and core's own collapse toggle markup (a span with role=button inside the toggling link). The
+# lint renders each alone; core's originals carry the same markup. A message that occurs twice is listed twice.
+templates/local/content/initialsection.mustache: WARNING: HTML Validation error: Element “li” not allowed as child of element “body” in this context.
+templates/local/content/section.mustache: WARNING: HTML Validation error: Element “li” not allowed as child of element “body” in this context.
+templates/local/content/section/cmitem.mustache: WARNING: HTML Validation error: Element “li” not allowed as child of element “body” in this context.
+templates/local/content/delegatedsection.mustache: WARNING: HTML Validation error: An element with the attribute “role=button” must not appear as a descendant of the “a” element.
+templates/local/content/delegatedsection.mustache: WARNING: HTML Validation error: An element with the attribute “role=button” must not appear as a descendant of the “a” element.
+templates/local/content/section/delegatedcontent.mustache: WARNING: HTML Validation error: An element with the attribute “role=button” must not appear as a descendant of the “a” element.
+templates/local/content/section/delegatedcontent.mustache: WARNING: HTML Validation error: An element with the attribute “role=button” must not appear as a descendant of the “a” element.
+templates/local/content/section/delegatedheader.mustache: WARNING: HTML Validation error: An element with the attribute “role=button” must not appear as a descendant of the “a” element.
+templates/local/content/section/delegatedheader.mustache: WARNING: HTML Validation error: An element with the attribute “role=button” must not appear as a descendant of the “a” element.
+templates/local/content/section/delegatedheader.mustache: WARNING: HTML Validation error: The “aria-controls” attribute must point to an element in the same document.
+
+# Upstream markup: the sidebar and bottom bar partials repeat the page shell's toggle buttons by id,
+# and the JavaScript binds them by id. Open item (fork CLAUDE.md, "Known gaps"): turn them into classes.
+templates/main.mustache: WARNING: HTML Validation error: Duplicate ID “expand-toggle”.
+templates/main.mustache: WARNING: HTML Validation error: Duplicate ID “secondarymenu-toggle-wrapper”.
+templates/main.mustache: WARNING: HTML Validation error: Duplicate ID “secondarymenu-toggle”.
+templates/main.mustache: WARNING: HTML Validation error: Duplicate ID “sideinfo-toggle”.
+templates/main.mustache: WARNING: HTML Validation error: Duplicate ID “sideinfo-toggle”.
