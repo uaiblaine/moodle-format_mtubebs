@@ -4,9 +4,13 @@
 
 MooTube Basic is a Moodle course format that shows a course one section at a time, with a course info panel and a menu for grades, deadlines and search, all without leaving the course page.
 
+This repository is a fork of
+[sokunthearithmakara/moodle-format_mtubebs](https://github.com/sokunthearithmakara/moodle-format_mtubebs)
+for Moodle 5.3.1 and later, with fixes of its own (see `CHANGELOG.md`).
+
 ## Requirements
 
-- Moodle 5.1 or later
+- Moodle 5.3.1 or later
 - [Interactive Video](https://github.com/sokunthearithmakara/moodle-mod_interactivevideo) (`mod_interactivevideo`) 2026111000 or later
 
 ## Features
@@ -53,7 +57,7 @@ MooTube Basic is a Moodle course format that shows a course one section at a tim
 2. Put this plugin's files in `course/format/mtubebs` (`public/course/format/mtubebs` on the server). With git, from the Moodle root:
 
    ```
-   git clone https://github.com/sokunthearithmakara/moodle-format_mtubebs.git public/course/format/mtubebs
+   git clone https://github.com/uaiblaine/moodle-format_mtubebs.git public/course/format/mtubebs
    ```
 
 3. Go to **Site administration > Notifications**, or run `php admin/cli/upgrade.php`.

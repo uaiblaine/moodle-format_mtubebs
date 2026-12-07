@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this fork are documented in this file. Upstream's history is in its
+commit log (sokunthearithmakara/moodle-format_mtubebs).
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases are
+named `<upstream release>+uai.<N>`.
+
+## Unreleased
+
+### Added
+
+- Moodle 5.3.1 and later only, as `mod_interactivevideo`: `$plugin->supported = [503, 503]`
+  and `$plugin->requires = 2026100501`.
+- GitHub CI through the moodle-an-hochschulen reusable workflow (`uaiblaine/moodle-workflows`),
+  one job for Moodle 5.3, with the private `mod_interactivevideo` dependency.
+- `COPYING.txt` (GPL v3) beside `LICENSE`, release hygiene in `.gitattributes`, the plugins
+  directory readiness test.
+
+### Removed
+
+- Upstream's `gha.yml` workflow.
+- The course contacts' e-mail address: it was shown to every participant whatever the contact's
+  e-mail visibility setting.
+
+### Fixed
+
+Found by the audit of 2026-12-07 (`docs/AUDIT-2026-12-07.md`).
+
+- Format options dialogue: the course and the origin came from the request, so a teacher of one
+  course could overwrite the options of another MooTube Basic course, or the site default without
+  `moodle/site:config`. Both now come from the checked context, and the course format is checked
+  only after the capability, so a refusal tells nothing about another course.
+- Course search: stealth activities were listed to learners; tags, outcomes and competencies were
+  attached to activities the viewer cannot open, and competencies without
+  `moodle/competency:coursecompetencyview`.
+- Names, the course title and custom link addresses printed unescaped inside HTML attributes;
+  custom links and the announcement link now accept only web addresses, and a malformed links line
+  is skipped.
+- Course contacts: suspended participants were listed, and so was any participant a raw post of the
+  options named; a contact is now an active participant who can manage the course's activities.
+- The section view was logged for a section id before it was resolved in the course.
+- Privacy: the finders never reached the stored last-visited section, so a per-user deletion left it.
+- The grade report service told a learner whether another user id exists or is suspended.
+- Fatal errors when `lib.php` or `mod_interactivevideo`'s library had not been loaded yet.
+- The section label is read through a fixed list of strings.
+- The course page's options JSON broke on an HTML entity in a stored value.
+- Tooltips and popovers use Bootstrap's class: on 5.3 the jQuery plugin is missing on part of the
+  page loads, which stopped the course page from rendering its sections.
+- Each section render released the previous one's components and tooltips; they accumulated.
+- The first section request no longer waits for the feature modules, and their strings load in one
+  request; the course page outside edit mode no longer exports every section for a template that
+  reads none of them.
+- The secondary navigation menu builds its links as elements, not markup.
