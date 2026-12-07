@@ -22,12 +22,18 @@
     Context variables required for this template:
     * userid - The user whose grades are shown.
     * hasitems - Whether the course has grade items the user can see.
+    * showweight - Whether the course's user report shows weightings.
+    * showgrade - Whether the course's user report shows grades.
+    * columns - The number of columns shown.
     * rows - Category headings, items and totals in gradebook order.
 
     Example context (json):
     {
         "userid": 2,
         "hasitems": true,
+        "showweight": true,
+        "showgrade": true,
+        "columns": 5,
         "rows": [
             {"iscategory": true, "name": "Assignments", "depth": 1, "ishidden": false},
             {"isitem": true, "id": 3, "cmid": 7, "depth": 2, "name": "Test your knowledge", "url": "#", "type": "Quiz",
@@ -54,15 +60,19 @@
                     <th scope="col" class="mtubebs-gradetable-col-item">{{#str}} gradetablecolitem, format_mtubebs {{/str}}</th>
                     <th scope="col" class="mtubebs-gradetable-col-status">{{#str}} gradetablecolstatus, format_mtubebs {{/str}}</th>
                     <th scope="col" class="mtubebs-gradetable-col-due">{{#str}} gradetablecoldue, format_mtubebs {{/str}}</th>
+                    {{#showweight}}
                     <th scope="col" class="mtubebs-gradetable-col-weight">{{#str}} gradetablecolweight, format_mtubebs {{/str}}</th>
+                    {{/showweight}}
+                    {{#showgrade}}
                     <th scope="col" class="mtubebs-gradetable-col-grade">{{#str}} gradetablecolgrade, format_mtubebs {{/str}}</th>
+                    {{/showgrade}}
                 </tr>
             </thead>
             <tbody>
                 {{#rows}}
                 {{#iscategory}}
                 <tr class="mtubebs-gradetable-category{{#ishidden}} is-hidden{{/ishidden}}">
-                    <th scope="colgroup" colspan="5" class="mtubebs-gradetable-col-item" style="--mtubebs-gradetable-depth: {{depth}}">
+                    <th scope="colgroup" colspan="{{columns}}" class="mtubebs-gradetable-col-item" style="--mtubebs-gradetable-depth: {{depth}}">
                         {{name}}
                         {{#ishidden}}<span class="mtubebs-gradetable-hidden">{{#str}} hidden, grades {{/str}}</span>{{/ishidden}}
                     </th>
@@ -95,6 +105,7 @@
                         {{#due}}<span class="mtubebs-gradetable-due-date">{{date}}</span> <span class="mtubebs-gradetable-due-time">{{time}}</span>{{/due}}
                         {{^due}}<span aria-hidden="true">--</span>{{/due}}
                     </td>
+                    {{#showweight}}
                     <td class="mtubebs-gradetable-col-weight">
                         {{#weight}}{{.}}{{/weight}}{{^weight}}<span aria-hidden="true">--</span>{{/weight}}
                         {{#weightmax}}
@@ -102,12 +113,15 @@
                         {{/weightmax}}
                         {{#weightnote}}<span class="mtubebs-gradetable-note">{{.}}</span>{{/weightnote}}
                     </td>
+                    {{/showweight}}
+                    {{#showgrade}}
                     <td class="mtubebs-gradetable-col-grade">
                         {{#grade}}{{.}}{{/grade}}{{^grade}}<span aria-hidden="true">--</span>{{/grade}}
                         {{#grademax}}
                         <span class="mtubebs-gradetable-grademax"><span aria-hidden="true">/{{value}}</span><span class="visually-hidden">{{label}}</span></span>
                         {{/grademax}}
                     </td>
+                    {{/showgrade}}
                 </tr>
                 {{/iscategory}}
                 {{/rows}}

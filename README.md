@@ -69,7 +69,7 @@ for Moodle 5.3.1 and later, with fixes of its own (see `CHANGELOG.md`).
 
 ## Privacy
 
-The plugin stores one user preference per course: the section the learner visited last. It is covered by the privacy API.
+The plugin stores one user preference per course: the section the learner visited last. A course can also list course contacts: the format stores the user id and a short description of each contact in the course's own `course_format_options` row (`formatoptionstext`), kept until the course is deleted or an editor removes the contact. Both kinds of data are exported and deleted through Moodle's privacy API: a deletion request removes the user from the contacts list of every course that names them.
 
 ## Third-party libraries
 

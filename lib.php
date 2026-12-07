@@ -469,10 +469,15 @@ class format_mtubebs extends format_topics {
     /**
      * Return format options for external functions.
      *
+     * Core's core_course_get_courses_by_field hands these to every user who may access the
+     * course, so they are what the course page gives a viewer who cannot edit it: never the
+     * stored options text, the links or the contacts ({@see format_mtubebs_viewer_option_keys()}).
+     *
      * @return array Scalar format options.
      */
     public function get_config_for_external() {
-        return $this->get_format_options();
+        $options = format_mtubebs_expire_announcement($this->get_format_options(), time());
+        return array_intersect_key($options, array_flip(format_mtubebs_viewer_option_keys()));
     }
 }
 
@@ -590,6 +595,48 @@ function format_mtubebs_get_course_overview_image_url($course): ?string {
 }
 
 /**
+ * The format options a viewer who cannot edit the course settings receives.
+ *
+ * Exactly the keys the course page script reads from the options it is given (amd/src/main.js,
+ * amd/src/ui.js and the sectionmenu-dropdown template it renders): the rest stays on the
+ * server, the raw options text, links and contacts included. The settings dialogue
+ * (amd/src/edit_form_helper.js) reads the whole set, and only an editor gets it.
+ *
+ * @return string[]
+ */
+function format_mtubebs_viewer_option_keys(): array {
+    return [
+        'sectionlabel',
+        'sectionlabelplural',
+        'currentsectionlabel',
+        'useshortname',
+        'showtimeline',
+        'showsearch',
+        'showlabels',
+        'showgradenav',
+        'showcompletion',
+        'announcementdesc',
+    ];
+}
+
+/**
+ * Clear an announcement whose show-until time has passed: its text, title and link.
+ *
+ * @param array $options Format options.
+ * @param int $now The time to compare with.
+ * @return array The options, the announcement cleared when it has expired.
+ */
+function format_mtubebs_expire_announcement(array $options, int $now): array {
+    $showuntil = (int) ($options['announcementshowuntil'] ?? 0);
+    if ($showuntil > 0 && $showuntil < $now) {
+        $options['announcementdesc'] = '';
+        $options['announcementtitle'] = '';
+        $options['announcementlink'] = '';
+    }
+    return $options;
+}
+
+/**
  * Convert a format option value to a scalar suitable for external APIs.
  *
  * @param mixed $value Format option value.
@@ -628,6 +675,10 @@ function format_mtubebs_scalarize_format_options(array $options): array {
 /**
  * Normalize course contacts from legacy or current storage formats.
  *
+ * Applied when the options are read as well as when they are saved, so a value written by
+ * another door (core's course settings form, a restore) is bounded too: at most twenty
+ * contacts, each description plain text of at most 255 characters.
+ *
  * @param mixed $contacts Raw value from formatoptionstext.
  * @return array List of ['userid' => int, 'description' => string] in display order.
  */
@@ -652,15 +703,19 @@ function format_mtubebs_normalize_coursecontacts($contacts): array {
     $seen = [];
 
     foreach ($contacts as $entry) {
+        if (count($normalized) >= 20) {
+            break;
+        }
         if (is_array($entry) && array_key_exists('userid', $entry)) {
             $userid = (int) $entry['userid'];
             if ($userid <= 0 || isset($seen[$userid])) {
                 continue;
             }
             $seen[$userid] = true;
+            $description = is_scalar($entry['description'] ?? null) ? (string) $entry['description'] : '';
             $normalized[] = [
                 'userid' => $userid,
-                'description' => isset($entry['description']) ? (string) $entry['description'] : '',
+                'description' => core_text::substr(clean_param($description, PARAM_TEXT), 0, 255),
             ];
         } else if (is_numeric($entry)) {
             $userid = (int) $entry;
@@ -681,13 +736,16 @@ function format_mtubebs_normalize_coursecontacts($contacts): array {
 /**
  * Build course contacts editor rows for the format options form.
  *
+ * The people offered are the course's active editors: format.php shows no contact whose
+ * enrolment is suspended or ended, and the save keeps only the people offered here.
+ *
  * @param context $context Course context.
  * @param mixed $savedcontacts Saved course contacts value.
  * @return array Row data for the coursecontacts-editor template.
  */
 function format_mtubebs_get_coursecontacts_editor_rows(context $context, $savedcontacts): array {
     $savedcontacts = format_mtubebs_normalize_coursecontacts($savedcontacts);
-    $users = get_enrolled_users($context, 'moodle/course:manageactivities');
+    $users = get_enrolled_users($context, 'moodle/course:manageactivities', 0, 'u.*', null, 0, 0, true);
     $rows = [];
     $used = [];
 

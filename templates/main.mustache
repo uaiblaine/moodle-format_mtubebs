@@ -57,7 +57,7 @@ Example context (json):
         {{#options.announcementdesc}}
         <div id="announcement-wrapper" class="w-100 position-relative bg-primary px-3 py-1">
             <div class="d-flex justify-content-center align-items-center position-relative w-100 container">
-                <{{^options.announcementlink}}div{{/options.announcementlink}}{{#options.announcementlink}}a href="{{options.announcementlink}}" target="_blank"{{/options.announcementlink}} class="announcement-container d-flex align-items-center clamp-1 flex-grow-1 text-white text-decoration-none">
+                <{{^options.announcementlink}}div{{/options.announcementlink}}{{#options.announcementlink}}a href="{{options.announcementlink}}" target="_blank" rel="noopener noreferrer"{{/options.announcementlink}} class="announcement-container d-flex align-items-center clamp-1 flex-grow-1 text-white text-decoration-none">
                     <i class="fa fa-bullhorn me-2" aria-hidden="true"></i>
                     {{#options.announcementtitle}}
                     <span class="announcement-title iv-font-weight-bold me-2 d-none d-md-inline-block">{{{options.announcementtitle}}}</span>
@@ -66,7 +66,7 @@ Example context (json):
                 </{{^options.announcementlink}}div{{/options.announcementlink}}{{#options.announcementlink}}a{{/options.announcementlink}}>
                 <div class="announcement-buttons d-flex align-items-center">
                     {{#options.announcementlink}}
-                    <a class="btn btn-rounded text-white" href="{{options.announcementlink}}" target="_blank">
+                    <a class="btn btn-rounded text-white" href="{{options.announcementlink}}" target="_blank" rel="noopener noreferrer">
                         <i class="fa fa-external-link" aria-hidden="true"></i>
                         <span class="d-none d-md-inline-block ms-2">{{#str}}more, format_mtubebs{{/str}}</span>
                     </a>

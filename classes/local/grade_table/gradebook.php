@@ -33,8 +33,9 @@ require_once($CFG->dirroot . '/grade/report/user/lib.php');
  * The gradebook of one user as rows: grade categories, activity and manual items, category totals and the course total.
  *
  * It applies the rules of the core user report: the gradebook tree and order, the "Show hidden items" and
- * "Hide totals if they contain hidden items" settings, activities hidden from the user, adjusted totals, bounds
- * and weights when hidden items are excluded, and each item's grade display type.
+ * "Hide totals if they contain hidden items" settings, the column settings (grade, weightings, feedback and
+ * percentage), activities hidden from the user, adjusted totals, bounds and weights when hidden items are
+ * excluded, and each item's grade display type.
  *
  * Ported from format_mcourse. The viewer may be a teacher looking at a learner's report: activity visibility is
  * judged for the learner, and in "view as user" mode hidden grades stay hidden as they do for the learner.
@@ -64,6 +65,18 @@ class gradebook extends grade_report {
 
     /** @var array the "Hide totals if they contain hidden items" setting, by course id */
     public $showtotalsifcontainhidden;
+
+    /** @var bool the user report's "Show grade" setting of the course */
+    public $showgrade;
+
+    /** @var bool the user report's "Show weightings" setting of the course */
+    public $showweight;
+
+    /** @var bool the user report's "Show feedback" setting of the course */
+    public $showfeedback;
+
+    /** @var bool the user report's "Show percentage" setting of the course */
+    public $showpercentage;
 
     /** @var \course_modinfo */
     protected $modinfo;
@@ -101,6 +114,27 @@ class gradebook extends grade_report {
             'report_user_showtotalsifcontainhidden',
             $CFG->grade_report_user_showtotalsifcontainhidden
         )];
+        // The columns core's user report shows, read as it reads them ({@see \gradereport_user\report\user}).
+        $this->showgrade = (bool)grade_get_setting(
+            $courseid,
+            'report_user_showgrade',
+            !empty($CFG->grade_report_user_showgrade)
+        );
+        $this->showweight = (bool)grade_get_setting(
+            $courseid,
+            'report_user_showweight',
+            !empty($CFG->grade_report_user_showweight)
+        );
+        $this->showfeedback = (bool)grade_get_setting(
+            $courseid,
+            'report_user_showfeedback',
+            !empty($CFG->grade_report_user_showfeedback)
+        );
+        $this->showpercentage = (bool)grade_get_setting(
+            $courseid,
+            'report_user_showpercentage',
+            !empty($CFG->grade_report_user_showpercentage)
+        );
         // Regrade first, so the tree and the grades are up to date.
         grade_regrade_final_grades_if_required($this->course);
         $categorytotalfirst = grade_get_setting($courseid, 'aggregationposition', $CFG->grade_aggregationposition);

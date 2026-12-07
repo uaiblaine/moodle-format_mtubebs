@@ -33,6 +33,8 @@ $format = core_courseformat\base::instance($course);
 $course = $format->get_course();
 $context = context_course::instance($course->id);
 $canedit = has_capability('moodle/course:manageactivities', $context);
+// The settings dialogue's capability: only its holders get the whole set of options in the page.
+$caneditsettings = has_capability('moodle/course:update', $context);
 
 if (!$PAGE->user_is_editing()) {
     $isenrolled = is_enrolled($context);
@@ -96,21 +98,23 @@ if (!$PAGE->user_is_editing()) {
         ];
     }
 
-    // Get all subsections.
-    $subsections = $modinfo->get_instances_of('subsection');
-    $subsections = array_map(function ($subsection) {
-        $parentid = $subsection->section;
-        $parentnum = $subsection->sectionnum;
+    // The subsections the viewer may see, as the section list above decides it for their parents.
+    $subsections = [];
+    foreach ($modinfo->get_instances_of('subsection') as $subsection) {
+        if ($subsection->deletioninprogress || !$format->is_section_visible($subsection->get_section_info())) {
+            continue;
+        }
         $thissection = \mod_subsection\manager::create_from_coursemodule($subsection)->get_delegated_section_info();
-
-        return [
+        if (!$format->is_section_visible($thissection)) {
+            continue;
+        }
+        $subsections[] = [
             'id' => $thissection->id,
             'num' => $thissection->section,
-            'parentid' => $parentid,
-            'parentnum' => $parentnum,
+            'parentid' => $subsection->section,
+            'parentnum' => $subsection->sectionnum,
         ];
-    }, $subsections);
-    $subsections = array_values($subsections);
+    }
 
     $section = $modinfo->get_section_info(0);
     $outputclass = $format->get_output_classname('content\\section');
@@ -161,10 +165,15 @@ if (!$PAGE->user_is_editing()) {
         if ($url === '') {
             continue;
         }
+        // The icon is printed as a class attribute: class names only, or no icon.
+        $icon = trim($link[1]);
+        if (!preg_match('/^[a-z0-9 _-]+$/i', $icon)) {
+            $icon = '';
+        }
         $links[] = [
             // Plain text: the template prints it in a title, an aria-label and a span through double stashes.
             'label' => format_string($link[0], true, ['context' => $context, 'escape' => false]),
-            'icon' => trim($link[1]),
+            'icon' => $icon,
             'url' => $url,
         ];
     }
@@ -234,7 +243,8 @@ if (!$PAGE->user_is_editing()) {
         }
     }
 
-    $coursevideo = $formatoptions['coursevideo'];
+    // The type lookup matches a video site's name anywhere in the value: only a web address reaches it.
+    $coursevideo = clean_param(trim((string) $formatoptions['coursevideo']), PARAM_URL);
     if ($coursevideo) {
         if ($videotype = interactivevideo_get_type_from_url($coursevideo)) {
             $course->video = $coursevideo;
@@ -248,12 +258,12 @@ if (!$PAGE->user_is_editing()) {
 
     $formatoptions['sectionlabelplural'] = format_mtubebs_section_label($formatoptions['sectionlabel'], true);
 
-    // Get student role.
-    $studentrole = get_config('core', 'gradebookroles');
+    // The first of the gradebook roles, a comma-separated list of role ids.
+    $studentrole = (int) explode(',', (string) get_config('core', 'gradebookroles'))[0];
     if (!empty($studentrole)) {
         $switchroleurl = new moodle_url('/course/switchrole.php', [
             'id' => $course->id,
-            'switchrole' => is_role_switched($course->id) ? 0 : $studentrole[0],
+            'switchrole' => is_role_switched($course->id) ? 0 : $studentrole,
             'sesskey' => sesskey(),
             'returnurl' => (new moodle_url('/course/view.php', [
                 'id' => $course->id,
@@ -268,15 +278,11 @@ if (!$PAGE->user_is_editing()) {
     // but a value stored before, or by a restore, is checked here).
     $formatoptions['announcementlink'] = clean_param(trim((string) $formatoptions['announcementlink']), PARAM_URL);
 
+    $formatoptions = format_mtubebs_expire_announcement($formatoptions, time());
     if ($formatoptions['announcementdesc'] != '') {
-        if ($formatoptions['announcementshowuntil'] > 0 && $formatoptions['announcementshowuntil'] < time()) {
-            $formatoptions['announcementdesc'] = '';
-        }
-        if ($formatoptions['announcementdesc'] != '') {
-            $formatoptions['announcementdesc'] = format_string($formatoptions['announcementdesc']);
-            $formatoptions['announcementtitle'] = $formatoptions['announcementtitle'] ?
-                format_string($formatoptions['announcementtitle']) : '';
-        }
+        $formatoptions['announcementdesc'] = format_string($formatoptions['announcementdesc']);
+        $formatoptions['announcementtitle'] = $formatoptions['announcementtitle'] ?
+            format_string($formatoptions['announcementtitle']) : '';
     }
 
     echo $OUTPUT->render_from_template('format_mtubebs/main', [
@@ -291,12 +297,18 @@ if (!$PAGE->user_is_editing()) {
         'sections' => $sections,
         'wwwroot' => $CFG->wwwroot,
         'user' => $USER,
-        'caneditsettings' => has_capability('moodle/course:update', $context),
+        'caneditsettings' => $caneditsettings,
         'caneditimage' => has_all_capabilities(['moodle/course:update', 'moodle/course:changesummary'], $context),
         'primarymenu' => isset($primarymenu) ? $primarymenu['user'] : '',
         'switchroleurl' => $switchroleurl,
         'isguestuser' => $isguestuser,
     ]);
+
+    // Every viewer can read the page's source: the raw options, links and contacts go only to
+    // whoever may edit them in the settings dialogue, which reads them from here.
+    if (!$caneditsettings) {
+        $formatoptions = array_intersect_key($formatoptions, array_flip(format_mtubebs_viewer_option_keys()));
+    }
 
     // The page script reads the JSON back with jQuery's val(), which returns the textarea's text with
     // entities decoded: escape every one, so a `&quot;` format_string() kept stays itself. Not s(),
@@ -330,7 +342,7 @@ if (!$PAGE->user_is_editing()) {
         ]
     );
 
-    if (has_capability('moodle/course:update', $context)) {
+    if ($caneditsettings) {
         $PAGE->requires->js_call_amd(
             'format_mtubebs/edit_form_helper',
             'init',

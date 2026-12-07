@@ -27,6 +27,7 @@
 
 import {getString} from 'core/str';
 import {notifyError} from 'format_mtubebs/error_toast';
+import {escapeHtml} from 'format_mtubebs/escape';
 
 /** @type {Map<string, {launch: Function, isAvailable: (Function|null)}>} */
 const registry = new Map();
@@ -66,7 +67,8 @@ export const parseLaunchParams = (search = window.location.search) => {
 
     const modal = (params.get('modal') || '').trim();
 
-    if (!modal) {
+    // Only a registry key shape is accepted; anything else is treated as absent.
+    if (!/^[a-z0-9_-]{1,32}$/i.test(modal)) {
         return null;
     }
 
@@ -148,7 +150,7 @@ export const processLaunchFromUrl = async(ctx = {}) => {
     try {
         if (!handler) {
             cleanUrl();
-            await notifyError(await getString('modallaunchunknown', 'format_mtubebs', params.modal));
+            await notifyError(await getString('modallaunchunknown', 'format_mtubebs', escapeHtml(params.modal)));
             return false;
         }
 

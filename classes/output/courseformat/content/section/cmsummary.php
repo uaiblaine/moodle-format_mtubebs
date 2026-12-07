@@ -75,13 +75,12 @@ class cmsummary extends \core_courseformat\output\local\content\section\cmsummar
         $cancomplete = $userid > 0 && !isguestuser($userid);
         $showcompletion = false;
 
-        // A module awaiting deletion is not content. The loop below already skips those,
-        // so this test has to agree with it - otherwise a section whose last activity is
-        // mid-deletion still counts as non-empty and never shows the empty indicator.
+        // Empty for this viewer when core's course page lists them nothing here: a module awaiting
+        // deletion, a hidden one and a stealth one are not listed to a learner, and are to an editor.
         $empty = true;
         foreach ($cmids as $cmid) {
-            $pending = $modinfo->cms[$cmid] ?? null;
-            if ($pending && !$pending->deletioninprogress) {
+            $cm = $modinfo->cms[$cmid] ?? null;
+            if ($cm && !$cm->deletioninprogress && $cm->is_visible_on_course_page()) {
                 $empty = false;
                 break;
             }

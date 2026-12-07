@@ -53,6 +53,8 @@ class set_course_image extends external_api {
      * @param string $filename Uploaded file name.
      * @param string $filecontent Base64 encoded file content.
      * @return array
+     * @throws moodle_exception When the course, file or size is refused.
+     * @throws \core\antivirus\scanner_exception When the site's antivirus finds the file infected.
      */
     public static function execute(int $courseid, string $filename, string $filecontent): array {
         global $CFG;
@@ -71,6 +73,12 @@ class set_course_image extends external_api {
         require_capability('moodle/course:update', $context);
         require_capability('moodle/course:changesummary', $context);
 
+        // Only this format's page offers the upload; other formats keep core's course edit form.
+        $course = get_course($params['courseid']);
+        if ($course->format !== 'mtubebs') {
+            throw new moodle_exception('courseimageuploaderror', 'format_mtubebs');
+        }
+
         $overviewfilesoptions = course_overviewfiles_options($params['courseid']);
         if ($overviewfilesoptions === null) {
             throw new moodle_exception('courseimageuploaderror', 'format_mtubebs');
@@ -88,33 +96,78 @@ class set_course_image extends external_api {
             throw new moodle_exception('courseimageuploaderror', 'format_mtubebs');
         }
 
+        // The limit a file picker upload to this area would meet; bounded on the encoded text first, so an
+        // oversized payload is never decoded or inspected.
+        $maxbytes = get_user_max_upload_file_size(
+            $context,
+            $CFG->maxbytes,
+            $course->maxbytes,
+            $overviewfilesoptions['maxbytes']
+        );
+        $limited = $maxbytes != USER_CAN_IGNORE_FILE_SIZE_LIMITS;
+        if ($limited && strlen($params['filecontent']) > 4 * ceil($maxbytes / 3)) {
+            throw self::too_large($filename, $maxbytes);
+        }
+
         $content = base64_decode($params['filecontent'], true);
         if ($content === false || $content === '' || !format_mtubebs_course_image_content_matches($filename, $content)) {
             throw new moodle_exception('courseimageuploaderror', 'format_mtubebs');
         }
-
-        $maxbytes = $overviewfilesoptions['maxbytes'] ?? 0;
-        if (empty($maxbytes)) {
-            $maxbytes = $CFG->maxbytes;
-        }
-        if ($maxbytes > 0 && strlen($content) > $maxbytes) {
-            throw new moodle_exception('maxbytes', 'error');
+        if ($limited && strlen($content) > $maxbytes) {
+            throw self::too_large($filename, $maxbytes);
         }
 
+        // The course image is the area's web images; other overview files stay, and the area keeps to the
+        // site's file limit as core's course edit form does.
         $fs = get_file_storage();
-        $fs->delete_area_files($context->id, 'course', 'overviewfiles', 0);
+        $oldimages = [];
+        $others = 0;
+        foreach ($fs->get_area_files($context->id, 'course', 'overviewfiles', 0, 'id', false) as $file) {
+            if (file_mimetype_in_typegroup($file->get_mimetype(), 'web_image')) {
+                $oldimages[] = $file;
+            } else {
+                $others++;
+            }
+        }
+        $maxfiles = (int) $overviewfilesoptions['maxfiles'];
+        if ($maxfiles > 0 && $others + 1 > $maxfiles) {
+            throw new moodle_exception('maxfilesreached', 'moodle', '', $maxfiles);
+        }
 
-        $filerecord = [
+        // Scanned as core scans a file picker upload, before anything is stored.
+        $temppath = make_request_directory() . '/courseimage';
+        file_put_contents($temppath, $content);
+        \core\antivirus\manager::scan_file($temppath, $filename, true);
+
+        // The new image is stored before the old ones go, so a failure leaves the course its image; under a
+        // free name while an old image holds the one asked for.
+        $file = $fs->create_file_from_pathname([
             'contextid' => $context->id,
             'component' => 'course',
             'filearea' => 'overviewfiles',
             'itemid' => 0,
             'filepath' => '/',
-            'filename' => $filename,
-        ];
-        $file = $fs->create_file_from_string($filerecord, $content);
+            'filename' => $fs->get_unused_filename($context->id, 'course', 'overviewfiles', 0, '/', $filename),
+        ], $temppath);
+        foreach ($oldimages as $oldimage) {
+            $oldimage->delete();
+        }
+        if ($file->get_filename() !== $filename) {
+            $file->rename('/', $filename);
+        }
 
-        \cache::make('core', 'course_image')->delete($params['courseid']);
+        // What core's course edit does after it saves the overview files: overview files are not in the
+        // course modinfo, so the course image cache is the only one to drop.
+        \cache::make('core', 'course_image')->delete($course->id);
+        \core\event\course_updated::create([
+            'objectid' => $course->id,
+            'context' => $context,
+            'other' => [
+                'shortname' => $course->shortname,
+                'fullname' => $course->fullname,
+                'updatedfields' => ['overviewfiles' => '(updated)'],
+            ],
+        ])->trigger();
 
         $imageurl = moodle_url::make_pluginfile_url(
             $file->get_contextid(),
@@ -123,12 +176,26 @@ class set_course_image extends external_api {
             null,
             $file->get_filepath(),
             $file->get_filename()
-        )->out(true);
+        )->out(false);
 
         return [
             'success' => true,
             'imageurl' => $imageurl,
         ];
+    }
+
+    /**
+     * The refusal of a file over the upload limit, in core's words.
+     *
+     * @param string $filename
+     * @param int $maxbytes
+     * @return moodle_exception
+     */
+    private static function too_large(string $filename, int $maxbytes): moodle_exception {
+        return new moodle_exception('maxbytesfile', 'error', '', (object) [
+            'file' => $filename,
+            'size' => display_size($maxbytes),
+        ]);
     }
 
     /**

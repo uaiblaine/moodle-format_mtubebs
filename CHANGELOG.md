@@ -52,3 +52,29 @@ Found by the audit of 2026-12-07 (`docs/AUDIT-2026-12-07.md`).
   request; the course page outside edit mode no longer exports every section for a template that
   reads none of them.
 - The secondary navigation menu builds its links as elements, not markup.
+
+### Security
+
+Found by the external audit of 2026-12-07 (`docs/EXTERNAL-AUDIT-2026-12-07.md`).
+
+- A link to the course page with a crafted `modal` parameter ran script in the session of whoever
+  opened it: the parameter reached an error toast unescaped. The parameter is now refused unless it
+  names a view, and every value from outside is escaped before a toast shows it.
+- The course page and the course web service gave every participant all the format options, the
+  raw settings text, unfiltered contacts and an expired announcement's title and link included.
+  Learners now receive only what their page reads.
+- Course image upload: the size is bounded before the payload is decoded, the image is scanned for
+  viruses, the old image is removed only after the new one is stored (other overview files stay),
+  the overview files limit holds, and the course update is logged.
+- Course search: activities in a section the learner cannot see are no longer listed, outcomes of
+  hidden grade items are not named, and rows the learner cannot open carry no address.
+- Grade table: the user report's "Show grade", "Show weighting", "Show feedback" and "Show
+  percentage" settings are honoured.
+- The section menu no longer reveals subsections under hidden sections, nor marks as not empty a
+  section whose activities are all hidden from the learner.
+- Course contacts: only contacts the editor is offered are saved, descriptions are plain text of
+  at most 255 characters, at most 20 are kept, and contacts are declared, exported and deleted
+  through the privacy API.
+- The course video must be a web address the player supports; link icons accept class names only;
+  the student view switches to the first gradebook role; announcement links open with
+  `rel="noopener noreferrer"`; ids read from the address are parsed as numbers.

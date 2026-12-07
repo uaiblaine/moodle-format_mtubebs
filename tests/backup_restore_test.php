@@ -16,6 +16,8 @@
 
 namespace format_mtubebs;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
 /**
  * Tests for backing up and restoring a course.
  *
@@ -23,8 +25,8 @@ namespace format_mtubebs;
  * @category   test
  * @copyright  2026 Sokunthearith Makara <sokunthearithmakara@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \format_mtubebs
  */
+#[CoversClass(\format_mtubebs::class)]
 final class backup_restore_test extends \advanced_testcase {
     /**
      * The options and the section options come along.

@@ -42,7 +42,11 @@ const MANUAL_TOGGLE_SELECTOR = 'button[data-action="toggle-manual-completion-mtu
  * @param {HTMLElement|null} clicked The button that was toggled (already re-rendered).
  */
 const syncOtherManualToggles = async(cmid, completed, clicked) => {
-    const others = [...document.querySelectorAll(`${MANUAL_TOGGLE_SELECTOR}[data-cmid="${cmid}"]`)]
+    const cmidnumber = parseInt(cmid, 10);
+    if (Number.isNaN(cmidnumber)) {
+        return;
+    }
+    const others = [...document.querySelectorAll(`${MANUAL_TOGGLE_SELECTOR}[data-cmid="${cmidnumber}"]`)]
         .filter((button) => button !== clicked && !button.contains(clicked) && !clicked?.contains(button));
     for (const button of others) {
         const {html, js} = await Templates.renderForPromise('format_mtubebs/completion_manual', {
@@ -64,7 +68,11 @@ const syncOtherManualToggles = async(cmid, completed, clicked) => {
  * @param {Number|String} cmid Course module id.
  */
 const highlightActivity = (cmid) => {
-    const activity = elems.mainwrapper.find(`li.activity[data-id="${cmid}"]`);
+    const id = parseInt(cmid, 10);
+    if (Number.isNaN(id)) {
+        return;
+    }
+    const activity = elems.mainwrapper.find(`li.activity[data-id="${id}"]`);
     if (!activity.length) {
         return;
     }
@@ -113,7 +121,7 @@ const showInitialSection = async(resumesectionid) => {
     // A link to an activity on the course page: show the section it is in.
     const hash = window.location.hash;
     if (/^#module-\d+$/.test(hash)) {
-        const cmid = hash.replace('#module-', '');
+        const cmid = parseInt(hash.replace('#module-', ''), 10);
         history.replaceState(null, null, ' ');
         $(document).one('section:changed.module', () => highlightActivity(cmid));
         if (await UI.renderSectionContent({cmid})) {
@@ -159,7 +167,8 @@ const showInitialSection = async(resumesectionid) => {
 
 export const init = async(courseid, coursename, canedit, nodes, resumesectionid = 0) => {
     const formatoptions = UI.formatoptions;
-    let highlight = new URLSearchParams(window.location.search).get('highlight');
+    const highlightParam = parseInt(new URLSearchParams(window.location.search).get('highlight'), 10);
+    let highlight = Number.isNaN(highlightParam) ? null : highlightParam;
     let launchConsumed = false;
     // Capture launch intent now: section render rewrites the address bar before the
     // deferred launcher runs, so we must read the original URL up front.
@@ -305,8 +314,8 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
         elems.body.removeClass('overflow-hidden');
         // A video of the sidemenu: its card needs an update too.
         const src = $(this).find('iframe#ivplayer').attr('src');
-        const cmid = src ? new URL(src, window.location.href).searchParams.get('id') : 0;
-        popupInSidemenu ||= elems.sidemenu.find(`li.activity[data-id="${cmid}"]`).length > 0;
+        const cmid = src ? parseInt(new URL(src, window.location.href).searchParams.get('id'), 10) : 0;
+        popupInSidemenu ||= !Number.isNaN(cmid) && elems.sidemenu.find(`li.activity[data-id="${cmid}"]`).length > 0;
         clearTimeout(popupRefreshTimer);
         popupRefreshTimer = setTimeout(() => {
             const section = window.MTubeBs.activesection;

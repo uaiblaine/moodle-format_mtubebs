@@ -255,6 +255,127 @@ final class grade_table_test extends \advanced_testcase {
     }
 
     /**
+     * The course's user report settings drop the feedback, weight and grade columns as core's user report does.
+     *
+     * Through the grade modal's service, as a learner. Each setting is turned off after a control showing what
+     * it hides, in the same method: the feedback, then the weights, then the grade and the status the grade
+     * decides (passed).
+     */
+    public function test_the_course_report_settings_hide_their_columns(): void {
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['format' => 'mtubebs']);
+        $this->set_style($course, grade_report::STYLE_CUSTOM);
+        $item = $gen->create_grade_item(['courseid' => $course->id, 'itemname' => 'Participation', 'grademax' => 50,
+            'gradepass' => 20]);
+        $gen->create_grade_item(['courseid' => $course->id, 'itemname' => 'Essay', 'grademax' => 50]);
+        $student = $gen->create_and_enrol($course, 'student');
+        \grade_item::fetch(['id' => $item->id])->update_final_grade($student->id, 40, 'test', 'Well <b>done</b>.');
+        $this->setUser($student);
+
+        [$data, $html] = $this->report($course);
+        $row = array_column($data['rows'], null, 'name')['Participation'];
+        $this->assertStringContainsString('Well <b>done</b>.', $html);
+        $this->assertStringContainsString('Well <b>done</b>.', $row['feedback']);
+        $this->assertSame('40.00', $row['grade']);
+        $this->assertTrue($row['status']['ispassed']);
+        $this->assertSame('40%', $row['weight']);
+        $this->assertStringContainsString('mtubebs-gradetable-col-weight', $html);
+        $this->assertStringContainsString('40.00', $html);
+
+        grade_set_setting($course->id, 'report_user_showfeedback', 0);
+        [$data, $html] = $this->report($course);
+        $row = array_column($data['rows'], null, 'name')['Participation'];
+        $this->assertNull($row['feedback']);
+        $this->assertStringNotContainsString('Well <b>done</b>.', $html);
+        $this->assertSame('40%', $row['weight']);
+
+        grade_set_setting($course->id, 'report_user_showweight', 0);
+        [$data, $html] = $this->report($course);
+        $row = array_column($data['rows'], null, 'name')['Participation'];
+        $this->assertFalse($data['showweight']);
+        $this->assertNull($row['weight']);
+        $this->assertNull($row['weightmax']);
+        $this->assertStringNotContainsString('mtubebs-gradetable-col-weight', $html);
+        $this->assertSame('40.00', $row['grade']);
+
+        grade_set_setting($course->id, 'report_user_showgrade', 0);
+        [$data, $html] = $this->report($course);
+        $row = array_column($data['rows'], null, 'name')['Participation'];
+        $this->assertFalse($data['showgrade']);
+        $this->assertNull($row['grade']);
+        $this->assertNull($row['grademax']);
+        $this->assertNull($row['status']);
+        $this->assertStringNotContainsString('mtubebs-gradetable-col-grade', $html);
+        $this->assertStringNotContainsString('40.00', $html);
+        $this->assertStringContainsString('Participation', $html);
+    }
+
+    /**
+     * Values computed from the grade follow the grade's setting, and the course total's percentage its own too.
+     *
+     * With the grade column off, the weight column keeps each item's configured weight and drops the earned
+     * part (40% of 50% earned tells the grade), and the course total's percentage, which is the learner's
+     * total in this table's one column, is dropped though "Show percentage" and "Show weightings" are on.
+     * With the grade on, the percentage still follows "Show percentage". Controls: everything on, and the grade
+     * turned back on, in the same method.
+     */
+    public function test_values_derived_from_the_grade_follow_its_settings(): void {
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['format' => 'mtubebs']);
+        $item = $gen->create_grade_item(['courseid' => $course->id, 'itemname' => 'Participation', 'grademax' => 50]);
+        $gen->create_grade_item(['courseid' => $course->id, 'itemname' => 'Essay', 'grademax' => 50]);
+        $student = $gen->create_and_enrol($course, 'student');
+        \grade_item::fetch(['id' => $item->id])->update_final_grade($student->id, 40, 'test');
+        grade_regrade_final_grades($course->id);
+        // Core's hidden-item adjustment memoises per user and course id in a static, and ids repeat between
+        // tests: with the real totals it is not asked.
+        grade_set_setting($course->id, 'report_user_showtotalsifcontainhidden', GRADE_REPORT_SHOW_REAL_TOTAL_IF_CONTAINS_HIDDEN);
+        $this->setUser($student);
+        $total = get_string('coursetotal', 'grades');
+
+        $rows = array_column($this->export($course, (int)$student->id)['rows'], null, 'name');
+        $this->assertSame('40%', $rows['Participation']['weight']);
+        $this->assertSame('50%', $rows['Participation']['weightmax']['value']);
+        $this->assertSame('80.00 %', $rows[$total]['weight']);
+
+        grade_set_setting($course->id, 'report_user_showgrade', 0);
+        $data = $this->export($course, (int)$student->id);
+        $this->assertTrue($data['showweight']);
+        $rows = array_column($data['rows'], null, 'name');
+        $this->assertNull($rows['Participation']['weight']);
+        $this->assertSame('50%', $rows['Participation']['weightmax']['value']);
+        $this->assertNull($rows[$total]['weight']);
+        $this->assertNull($rows[$total]['grade']);
+
+        grade_set_setting($course->id, 'report_user_showgrade', 1);
+        $rows = array_column($this->export($course, (int)$student->id)['rows'], null, 'name');
+        $this->assertSame('80.00 %', $rows[$total]['weight']);
+
+        grade_set_setting($course->id, 'report_user_showpercentage', 0);
+        $rows = array_column($this->export($course, (int)$student->id)['rows'], null, 'name');
+        $this->assertNull($rows[$total]['weight']);
+        $this->assertSame('40.00', $rows[$total]['grade']);
+    }
+
+    /**
+     * The grade table of the current user through the grade modal's service, and its export.
+     *
+     * @param \stdClass $course
+     * @return array [export of the table, HTML the service returns]
+     */
+    protected function report(\stdClass $course): array {
+        global $USER;
+        $_POST['sesskey'] = sesskey();
+        $response = \core_external\external_api::call_external_function('format_mtubebs_get_user_grade_report', [
+            'courseid' => $course->id,
+            'userid' => 0,
+        ]);
+        $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
+        $this->assertStringContainsString('mtubebs-gradetable', $response['data']['html']);
+        return [$this->export($course, (int)$USER->id), $response['data']['html']];
+    }
+
+    /**
      * Sets the user grade report style of a course.
      *
      * @param \stdClass $course

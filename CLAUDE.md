@@ -115,13 +115,21 @@ a fork, so neither CAMP nor the Marketplace publishes it under our name.
   `'` alone, so a name in `{{{...}}}` inside an attribute injects markup (audit B3). Pass a
   plain-text field and double-stash it; URLs from options go through `clean_param(PARAM_URL)` after
   the `{{userid}}`/`{{courseid}}` substitution. A scanning test holds the template rule.
-- **The course search lists what core's course page lists**: `is_visible_on_course_page()`, and
-  links (tags, competencies, outcomes) only on rows the viewer can open (audit B2).
+- **The course search lists what core's course page lists**: the section's `uservisible` first
+  (`cm_info` answers true on the course page for an activity with a shown restriction whatever its
+  section says), then `is_visible_on_course_page()`, and links (tags, competencies, outcomes) only
+  on rows the viewer can open (audit B2, external audit SEC-04).
 - **Tooltips and popovers through Bootstrap's class, never the jQuery plugin**: on 5.3 Bootstrap is
   an ES module and `$.fn.tooltip` is undefined on about half the loads (same fix as
   `format_mtube` `d6558ad`).
 - **`format_mtubebs_get_section_html` writes the resume preference**: never declare it
   `readonlysession`, or the session copy goes stale.
+- **Learners get only the options their scripts read.** `#formatoptions` and
+  `get_config_for_external()` (which core's course service hands to every participant) carry
+  `format_mtubebs_viewer_option_keys()` for readers without `moodle/course:update`: a new key a
+  learner's script reads goes into that list (external audit SEC-02).
+- **Every value from outside is escaped before a toast.** `core/toast` prints HTML and `getString()`
+  fills `{$a}` as given: use `amd/src/escape.js`; `tests/output/client_sinks_test.php` scans for it.
 - `format.php` calls `mod_interactivevideo` functions: require its `lib.php`, nothing else loads it
   on a course without an interactive video.
 
@@ -129,7 +137,9 @@ a fork, so neither CAMP nor the Marketplace publishes it under our name.
 
 The audit's open items (`docs/AUDIT-2026-12-07.md`, sections 6 and 7): duplicate ids in the page shell
 (accepted in `.mustachelintbaseline`), dark-mode contrast never measured, no Behat smoke test, the
-contacts list has no cap, restored contacts keep the source site's user ids.
+restored contacts keep the source site's user ids, and contacts written through core's course form
+or a restore skip the save filter (the display filter still holds). The external audit of the same day
+is `docs/EXTERNAL-AUDIT-2026-12-07.md`.
 
 ## When in doubt
 
