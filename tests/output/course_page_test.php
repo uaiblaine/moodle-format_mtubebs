@@ -464,6 +464,32 @@ final class course_page_test extends \advanced_testcase {
     }
 
     /**
+     * A stored course video needs an http or https scheme, whatever else the value parses as.
+     *
+     * A course edit form or a restore writes the option without the options form's check. The video site's name
+     * matches the type lookup in every refused value (asserted first); the last one has a web scheme and is refused
+     * only by the URL cleaning. The control in the same method: a well-formed https address.
+     */
+    public function test_a_course_video_without_a_web_scheme_is_dropped(): void {
+        $refused = [
+            'ftp://www.youtube.com/watch?v=x',
+            'www.youtube.com/watch?v=x',
+            'https://www.youtube.com/watch?v=x" onmouseover="alert(1)',
+        ];
+        foreach ($refused as $value) {
+            $this->assertSame('yt', interactivevideo_get_type_from_url($value));
+            $this->set_options(['showcourseimage' => 1, 'coursevideo' => $value]);
+            $this->assertCount(0, $this->render_page()->query('//div[contains(@class, "video-wrapper")]'), $value);
+        }
+
+        $this->set_options(['showcourseimage' => 1, 'coursevideo' => 'https://www.youtube.com/watch?v=x']);
+        $this->assertContains(
+            'https://www.youtube.com/watch?v=x',
+            $this->attributes($this->render_page(), '//div[contains(@class, "video-wrapper")]', 'data-url')
+        );
+    }
+
+    /**
      * A custom link's icon is a list of class names, or the link has no icon.
      *
      * The control in the same method: a Font Awesome class list is printed.

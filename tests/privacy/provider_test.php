@@ -291,6 +291,54 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
+     * Store a contacts list as raw entries, as a restore or a raw post could write it.
+     *
+     * @param \stdClass $course
+     * @param array $entries Entries exactly as stored.
+     */
+    private function store_raw_contacts(\stdClass $course, array $entries): void {
+        global $DB;
+        $DB->delete_records('course_format_options', ['courseid' => $course->id, 'name' => 'formatoptionstext']);
+        $DB->insert_record('course_format_options', (object) [
+            'courseid' => $course->id,
+            'format' => 'mtubebs',
+            'sectionid' => 0,
+            'name' => 'formatoptionstext',
+            'value' => json_encode(['showcoursecontacts' => 1, 'coursecontacts' => json_encode($entries)]),
+        ]);
+        \core_courseformat\base::reset_course_cache($course->id);
+    }
+
+    /**
+     * A stored description that is not a string exports as empty, and a negative id names nobody.
+     *
+     * The control in the same method: a real user in the same list is found and exported.
+     */
+    public function test_malformed_stored_contacts_are_tolerated(): void {
+        $real = $this->getDataGenerator()->create_user();
+        $this->store_raw_contacts($this->course1, [
+            ['userid' => (int) $real->id, 'description' => ['x']],
+            ['userid' => -5, 'description' => 'Negative'],
+            -5,
+        ]);
+        $context1 = \context_course::instance($this->course1->id);
+
+        $this->assertSame([(int) $real->id], $this->users_in($this->course1));
+        $this->assertSame([], provider::get_contexts_for_userid(5)->get_contextids());
+        $this->assertSame([], provider::get_contexts_for_userid(-5)->get_contextids());
+        $this->assertSame(
+            [(int) $context1->id],
+            array_map('intval', provider::get_contexts_for_userid((int) $real->id)->get_contextids())
+        );
+
+        $this->setAdminUser();
+        provider::export_user_data(new approved_contextlist($real, 'format_mtubebs', [$context1->id]));
+        $data = writer::with_context($context1)->get_data([get_string('privacy:path:coursecontacts', 'format_mtubebs')]);
+        $this->assertSame(get_string('yes'), $data->iscontact);
+        $this->assertSame('', $data->description);
+    }
+
+    /**
      * Deleting one user keeps the other contact, in the course asked and no other.
      */
     public function test_delete_for_user_and_users_keeps_the_other_contacts(): void {
