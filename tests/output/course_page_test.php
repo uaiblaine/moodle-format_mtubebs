@@ -41,7 +41,10 @@ final class course_page_test extends \advanced_testcase {
      * A course of the format, with a learner.
      */
     protected function setUp(): void {
+        global $CFG;
         parent::setUp();
+        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+        require_once($CFG->dirroot . '/mod/interactivevideo/lib.php');
         $this->resetAfterTest();
         $this->course = $this->getDataGenerator()->create_course([
             'format' => 'mtubebs',
@@ -64,14 +67,15 @@ final class course_page_test extends \advanced_testcase {
     }
 
     /**
-     * Render the course page for the learner as course/view.php does outside edit mode.
+     * Render the course page as course/view.php does outside edit mode.
      *
+     * @param \stdClass|null $user Who views the page: the course's learner when null.
      * @return \DOMXPath
      */
-    private function render_page(): \DOMXPath {
+    private function render_page(?\stdClass $user = null): \DOMXPath {
         global $CFG, $PAGE, $OUTPUT, $USER, $DB, $SITE;
 
-        $this->setUser($this->student);
+        $this->setUser($user ?? $this->student);
         $PAGE = new \moodle_page();
         $OUTPUT = new \bootstrap_renderer();
         $course = get_course($this->course->id);
@@ -207,20 +211,37 @@ final class course_page_test extends \advanced_testcase {
     }
 
     /**
+     * The JSON of one of the page script's textareas, as the script reads it.
+     *
+     * @param \DOMXPath $xpath
+     * @param string $id The textarea's id: formatoptions or subsections.
+     * @return array
+     */
+    private function textarea_json(\DOMXPath $xpath, string $id): array {
+        $textarea = $xpath->query('//textarea[@id="' . $id . '"]')->item(0);
+        $this->assertNotNull($textarea);
+        $decoded = json_decode($textarea->textContent, true);
+        $this->assertIsArray($decoded);
+        return $decoded;
+    }
+
+    /**
      * The options handed to the page script decode to the JSON the server encoded.
      *
      * An entity a teacher typed survives format_string(); unescaped in a textarea it was decoded
      * into a bare quote and JSON.parse() threw. The textarea's text (what jQuery's val() returns)
-     * must parse, and give back the stored spelling.
+     * must parse, and give back the stored spelling. Read as the course's editor, who receives
+     * the announcement title.
      */
     public function test_the_options_textarea_holds_exact_json(): void {
+        $editor = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
         $this->set_options([
             'announcementdesc' => 'News',
             'announcementtitle' => 'Say &quot;hi&quot; </textarea><b>',
             'sectionlabel' => 'no-such-label',
         ]);
 
-        $xpath = $this->render_page();
+        $xpath = $this->render_page($editor);
 
         $textarea = $xpath->query('//textarea[@id="formatoptions"]')->item(0);
         $this->assertNotNull($textarea);
@@ -234,5 +255,197 @@ final class course_page_test extends \advanced_testcase {
         $this->assertSame('section', $options['sectionlabel']);
         $this->assertSame(get_string('section-plural', 'format_mtubebs'), $options['sectionlabelplural']);
         $this->assertIsArray(json_decode($xpath->query('//textarea[@id="subsections"]')->item(0)->textContent, true));
+    }
+
+    /**
+     * A viewer who cannot edit the course settings gets only the options the page script reads.
+     *
+     * A learner and a non-editing teacher (who holds moodle/course:viewhiddensections, not
+     * moodle/course:update) get neither the stored options text, nor the contacts, nor the
+     * links, nor the announcement title. The control in the same method: the course's editing
+     * teacher, whose settings dialogue reads all of them from the page.
+     */
+    public function test_a_viewer_who_cannot_edit_gets_only_the_scripts_options(): void {
+        $generator = $this->getDataGenerator();
+        $editor = $generator->create_and_enrol($this->course, 'editingteacher');
+        $nonediting = $generator->create_and_enrol($this->course, 'teacher');
+        $this->set_options([
+            'links' => 'Docs|fa fa-book|https://example.com/doc?token=secret',
+            'showcoursecontacts' => 1,
+            'coursecontacts' => [['userid' => (int) $editor->id, 'description' => 'Office hours']],
+            'announcementdesc' => 'News',
+            'announcementtitle' => 'Title',
+            'sectionlabel' => 'chapter',
+        ]);
+        $context = \context_course::instance($this->course->id);
+        $this->assertFalse(has_capability('moodle/course:update', $context, $nonediting));
+        $allowed = format_mtubebs_viewer_option_keys();
+
+        foreach ([$this->student, $nonediting] as $viewer) {
+            $options = $this->textarea_json($this->render_page($viewer), 'formatoptions');
+            $this->assertSame([], array_diff(array_keys($options), $allowed));
+            $this->assertArrayNotHasKey('formatoptionstext', $options);
+            $this->assertArrayNotHasKey('coursecontacts', $options);
+            $this->assertArrayNotHasKey('links', $options);
+            $this->assertArrayNotHasKey('announcementtitle', $options);
+            $this->assertSame('chapter', $options['sectionlabel']);
+            $this->assertSame('News', $options['announcementdesc']);
+        }
+
+        $options = $this->textarea_json($this->render_page($editor), 'formatoptions');
+        $this->assertArrayHasKey('formatoptionstext', $options);
+        $this->assertStringContainsString('token=secret', $options['formatoptionstext']);
+        $this->assertSame('https://example.com/doc?token=secret', $options['links'][0]['url']);
+        $this->assertSame('Title', $options['announcementtitle']);
+    }
+
+    /**
+     * An announcement past its show-until time leaves its title and link out of the page too.
+     *
+     * Read as the editor, who receives every option, so only the expiry can clear them. The
+     * control in the same method: the same announcement showing until tomorrow keeps both.
+     */
+    public function test_an_expired_announcement_leaves_no_title_or_link(): void {
+        $editor = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $announcement = [
+            'announcementdesc' => 'News',
+            'announcementtitle' => 'Title',
+            'announcementlink' => 'https://example.com/news',
+        ];
+
+        $this->set_options($announcement + ['announcementshowuntil' => time() - HOURSECS]);
+        $xpath = $this->render_page($editor);
+        $options = $this->textarea_json($xpath, 'formatoptions');
+        $this->assertSame('', $options['announcementdesc']);
+        $this->assertSame('', $options['announcementtitle']);
+        $this->assertSame('', $options['announcementlink']);
+        $this->assertCount(0, $xpath->query('//div[@id="announcement-wrapper"]'));
+
+        $this->set_options($announcement + ['announcementshowuntil' => time() + DAYSECS]);
+        $options = $this->textarea_json($this->render_page($editor), 'formatoptions');
+        $this->assertSame('News', $options['announcementdesc']);
+        $this->assertSame('Title', $options['announcementtitle']);
+        $this->assertSame('https://example.com/news', $options['announcementlink']);
+    }
+
+    /**
+     * The subsections listed for the page script are those the viewer may see.
+     *
+     * A subsection under a hidden section, a hidden subsection and one whose module is being
+     * deleted are left out for a learner; the subsection of a visible section is listed
+     * (control), and the editing teacher, who sees hidden sections, gets the two hidden ones.
+     */
+    public function test_subsections_list_only_what_the_viewer_may_see(): void {
+        $generator = $this->getDataGenerator();
+        $editor = $generator->create_and_enrol($this->course, 'editingteacher');
+        course_create_sections_if_missing($this->course, [1, 2]);
+        $visible = $generator->create_module('subsection', ['course' => $this->course->id, 'section' => 1]);
+        $deleting = $generator->create_module('subsection', ['course' => $this->course->id, 'section' => 1]);
+        $hidden = $generator->create_module('subsection', ['course' => $this->course->id, 'section' => 2]);
+        $hiddensub = $generator->create_module('subsection', ['course' => $this->course->id, 'section' => 1, 'visible' => 0]);
+        \core_courseformat\formatactions::section($this->course->id)->set_visibility(
+            get_fast_modinfo($this->course->id)->get_section_info(2),
+            false
+        );
+        $this->set_deletion_in_progress((int) $deleting->cmid);
+        $delegated = function (\stdClass $module): int {
+            $cm = get_fast_modinfo($this->course->id)->get_cm($module->cmid);
+            return (int) $cm->get_delegated_section_info()->id;
+        };
+
+        $ids = array_map('intval', array_column($this->textarea_json($this->render_page(), 'subsections'), 'id'));
+        $this->assertContains($delegated($visible), $ids);
+        $this->assertNotContains($delegated($hidden), $ids);
+        $this->assertNotContains($delegated($hiddensub), $ids);
+        $this->assertNotContains($delegated($deleting), $ids);
+
+        $ids = array_map('intval', array_column($this->textarea_json($this->render_page($editor), 'subsections'), 'id'));
+        $this->assertContains($delegated($hidden), $ids);
+        $this->assertContains($delegated($hiddensub), $ids);
+        $this->assertContains($delegated($visible), $ids);
+        $this->assertNotContains($delegated($deleting), $ids);
+    }
+
+    /**
+     * Mark a course module as being deleted, as the recycle bin's asynchronous deletion does.
+     *
+     * @param int $cmid
+     */
+    private function set_deletion_in_progress(int $cmid): void {
+        global $DB;
+        $DB->set_field('course_modules', 'deletioninprogress', 1, ['id' => $cmid]);
+        rebuild_course_cache($this->course->id, true);
+    }
+
+    /**
+     * The student view link switches to the first gradebook role, whatever its number of digits.
+     *
+     * The setting is a comma-separated list of role ids; reading its first character turned role
+     * 12 into role 1. The control in the same method: a one-digit first role.
+     */
+    public function test_the_student_view_switches_to_the_first_gradebook_role(): void {
+        $editor = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $roleid = 0;
+        while ($roleid < 10) {
+            $roleid = (int) create_role('Role ' . random_string(), 'role' . random_string(), '', 'student');
+        }
+        $studentroleid = (int) get_config('core', 'gradebookroles');
+        $switchrole = function () use ($editor): array {
+            $hrefs = $this->attributes($this->render_page($editor), '//a[@id="switchrole-toggle"]', 'href');
+            $this->assertNotEmpty($hrefs);
+            return array_unique(array_map(function (string $href): string {
+                parse_str((string) parse_url($href, PHP_URL_QUERY), $query);
+                return (string) $query['switchrole'];
+            }, $hrefs));
+        };
+
+        set_config('gradebookroles', $roleid . ',' . $studentroleid);
+        $this->assertSame([(string) $roleid], array_values($switchrole()));
+
+        set_config('gradebookroles', $studentroleid . ',' . $roleid);
+        $this->assertSame([(string) $studentroleid], array_values($switchrole()));
+    }
+
+    /**
+     * A stored course video is used only when it is a web address.
+     *
+     * A script address that names a video site matches the video type lookup; it is dropped
+     * before the lookup. The control in the same method: a YouTube address is shown.
+     */
+    public function test_a_course_video_must_be_a_web_address(): void {
+        $this->set_options(['showcourseimage' => 1, 'coursevideo' => 'javascript://www.youtube.com/%0Aalert(1)']);
+        $this->assertSame('yt', interactivevideo_get_type_from_url('javascript://www.youtube.com/%0Aalert(1)'));
+
+        $xpath = $this->render_page();
+        $this->assertCount(0, $xpath->query('//div[contains(@class, "video-wrapper")]'));
+
+        $this->set_options(['showcourseimage' => 1, 'coursevideo' => 'https://www.youtube.com/watch?v=abc']);
+
+        $xpath = $this->render_page();
+        $this->assertContains(
+            'https://www.youtube.com/watch?v=abc',
+            $this->attributes($xpath, '//div[contains(@class, "video-wrapper")]', 'data-url')
+        );
+    }
+
+    /**
+     * A custom link's icon is a list of class names, or the link has no icon.
+     *
+     * The control in the same method: a Font Awesome class list is printed.
+     */
+    public function test_a_link_icon_is_a_class_list(): void {
+        $this->set_options([
+            'links' => implode("\n", [
+                'Bad|fa fa-x" style="x|https://example.com/bad',
+                'Good|fa fa-book|https://example.com/good',
+            ]),
+        ]);
+
+        $xpath = $this->render_page();
+
+        $classes = $this->attributes($xpath, '//aside[@id="sidebar-wrapper"]//a[@target="_blank"]//i', 'class');
+        $this->assertSame(['fa fa-book'], $classes);
+        $hrefs = $this->attributes($xpath, '//aside[@id="sidebar-wrapper"]//a[@target="_blank"]', 'href');
+        $this->assertContains('https://example.com/bad', $hrefs);
     }
 }

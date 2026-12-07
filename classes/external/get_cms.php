@@ -77,6 +77,13 @@ class get_cms extends external_api {
                 continue;
             }
 
+            // Core's course page renders no activity list in a section the viewer cannot open, while cm_info
+            // shows an activity with its own shown restriction on the course page whatever its section says.
+            $section = $sections[$cm->sectionnum];
+            if (!$section->uservisible) {
+                continue;
+            }
+
             // Only what core's course page lists: a stealth activity is uservisible to a learner
             // who has its link, and still not listed.
             if (!$cm->is_visible_on_course_page()) {
@@ -91,14 +98,18 @@ class get_cms extends external_api {
             $mod["name"] = format_string($cm->name);
             // For the result's data-name, through a double stash ({@see \format_mtubebs\local\plain_text}).
             $mod["nameattr"] = \format_mtubebs\local\plain_text::from_formatted($mod["name"]);
-            $mod["url"] = isset($cm->url) ? $cm->url->out(false) :
-                $CFG->wwwroot . '/mod/' . $cm->modname . '/view.php?id=' . $cm->id;
+            // A row shown restricted is not a link (the search prints it as text).
+            if (!$cm->uservisible) {
+                $mod["url"] = '';
+            } else {
+                $mod["url"] = isset($cm->url) ? $cm->url->out(false) :
+                    $CFG->wwwroot . '/mod/' . $cm->modname . '/view.php?id=' . $cm->id;
+            }
             $modname = $cm->modname;
             $mod["icon"] = $OUTPUT->image_icon('monologo', get_string('pluginname', $modname), $modname);
             $mod["id"] = $cm->id;
             $mod["sectionnum"] = $cm->sectionnum;
             $mod["sectionname"] = format_string(\get_section_name($courseid, $mod["sectionnum"]));
-            $section = $sections[$cm->sectionnum];
             if ($section->is_delegated()) {
                 $parentnum = $parentnums[$cm->sectionnum] ?? null;
                 if ($parentnum !== null) {

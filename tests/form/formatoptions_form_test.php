@@ -357,4 +357,91 @@ final class formatoptions_form_test extends \advanced_testcase {
         $this->assertFalse($this->submit($posted)['error']);
         $this->assertSame('Marker', $this->stored_marker($this->course));
     }
+
+    /**
+     * A saved contact is someone the contacts editor offers: an active editor of the course.
+     *
+     * The teacher posts their own id and a learner's; the learner is dropped, the teacher kept
+     * (control). A description is kept as plain text.
+     */
+    public function test_a_contact_must_be_offered_by_the_editor(): void {
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->setUser($this->teacher);
+        $posted = [
+            'origin' => 'coursepage',
+            'contextid' => \context_course::instance($this->course->id)->id,
+            'id' => $this->course->id,
+            'showcoursecontacts' => 1,
+        ];
+
+        $response = $this->submit($posted + ['coursecontacts' => json_encode([
+            ['userid' => (int) $student->id, 'description' => 'Learner'],
+            ['userid' => (int) $this->teacher->id, 'description' => '<b>Office</b> hours'],
+        ])]);
+
+        $this->assertTrue($response['data']['submitted']);
+        $contacts = format_mtubebs_normalize_coursecontacts(
+            course_get_format($this->course->id)->get_format_options()['coursecontacts']
+        );
+        $this->assertSame([['userid' => (int) $this->teacher->id, 'description' => 'Office hours']], $contacts);
+    }
+
+    /**
+     * Only a learner named as the only contact leaves the dialogue with no contact: refused.
+     *
+     * The control in the same method: the same post naming the teacher is saved.
+     */
+    public function test_contacts_naming_only_learners_are_refused(): void {
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->setUser($this->teacher);
+        $posted = [
+            'origin' => 'coursepage',
+            'contextid' => \context_course::instance($this->course->id)->id,
+            'id' => $this->course->id,
+            'showcoursecontacts' => 1,
+        ];
+
+        $response = $this->submit($posted + ['coursecontacts' => json_encode([['userid' => (int) $student->id]])]);
+
+        $this->assertFalse($response['data']['submitted']);
+        $this->assertSame('', $this->stored_marker($this->course));
+
+        $response = $this->submit($posted + ['coursecontacts' => json_encode([['userid' => (int) $this->teacher->id]])]);
+
+        $this->assertTrue($response['data']['submitted']);
+        $this->assertSame('Marker', $this->stored_marker($this->course));
+    }
+
+    /**
+     * The course video is a web address of a type the interactive video player plays.
+     *
+     * A script address and a phrase are refused; the control in the same method, a YouTube
+     * address, is saved.
+     */
+    public function test_the_course_video_must_be_a_supported_web_address(): void {
+        $this->setUser($this->teacher);
+        $posted = [
+            'origin' => 'coursepage',
+            'contextid' => \context_course::instance($this->course->id)->id,
+            'id' => $this->course->id,
+        ];
+
+        $refused = [
+            'javascript:alert(1)',
+            'javascript://www.youtube.com/%0Aalert(1)',
+            'not a video',
+            'https://example.com/page',
+        ];
+        foreach ($refused as $video) {
+            $response = $this->submit($posted + ['coursevideo' => $video]);
+            $this->assertFalse($response['data']['submitted'], $video);
+            $this->assertSame('', $this->stored_marker($this->course), $video);
+        }
+
+        $response = $this->submit($posted + ['coursevideo' => 'https://www.youtube.com/watch?v=abc']);
+
+        $this->assertTrue($response['data']['submitted']);
+        $options = course_get_format($this->course->id)->get_format_options();
+        $this->assertSame('https://www.youtube.com/watch?v=abc', $options['coursevideo']);
+    }
 }

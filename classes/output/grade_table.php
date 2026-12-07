@@ -45,6 +45,9 @@ class grade_table implements named_templatable, renderable {
     /** @var completion_info|null */
     protected ?completion_info $completion = null;
 
+    /** @var gradebook|null the rows and the course's user report settings */
+    protected ?gradebook $gradebook = null;
+
     /**
      * Constructor.
      *
@@ -73,6 +76,7 @@ class grade_table implements named_templatable, renderable {
         require_once($CFG->libdir . '/completionlib.php');
         $this->completion = new completion_info($this->course);
         $gradebook = new gradebook((int)$this->course->id, $this->userid, $this->viewasuser);
+        $this->gradebook = $gradebook;
 
         $rows = [];
         $hasitems = false;
@@ -96,6 +100,10 @@ class grade_table implements named_templatable, renderable {
             'userid' => $this->userid,
             'rows' => $rows,
             'hasitems' => $hasitems,
+            'showweight' => $gradebook->showweight,
+            'showgrade' => $gradebook->showgrade,
+            // Item, status and due date are always there.
+            'columns' => 3 + (int)$gradebook->showweight + (int)$gradebook->showgrade,
         ];
     }
 
@@ -115,16 +123,26 @@ class grade_table implements named_templatable, renderable {
         $istotal = $row['type'] !== gradebook::ROW_ITEM;
         $hasvalue = !$row['gradehidden'] && !$item->needsupdate && $row['value'] !== null;
         $due = $cm && $cm->uservisible ? $this->get_due_date($cm) : null;
+        $showgrade = $this->gradebook->showgrade;
+        $showweight = $this->gradebook->showweight;
 
         $weightnote = null;
-        if ($row['type'] !== gradebook::ROW_COURSETOTAL && in_array($row['weightstatus'], self::WEIGHT_NOTES)) {
+        if (
+            $showweight && $row['type'] !== gradebook::ROW_COURSETOTAL
+            && in_array($row['weightstatus'], self::WEIGHT_NOTES)
+        ) {
             $weightnote = get_string('gradetableweight' . $row['weightstatus'], 'format_mtubebs');
         }
 
-        // The course total has no parent to weigh in: show its percentage, as the core report's Percentage column does.
-        $weight = $this->format_percent($row['weightearned']);
-        if ($row['type'] === gradebook::ROW_COURSETOTAL && $hasvalue) {
-            $weight = grade_format_gradevalue($row['value'], $item, true, GRADE_DISPLAY_TYPE_PERCENTAGE);
+        // The earned weight is computed from the grade, so it follows the grade's setting. The course total
+        // has no parent to weigh in: show its percentage, as the core report's Percentage column does.
+        $weight = null;
+        if ($showweight && $row['type'] === gradebook::ROW_COURSETOTAL) {
+            if ($hasvalue && $this->gradebook->showpercentage) {
+                $weight = grade_format_gradevalue($row['value'], $item, true, GRADE_DISPLAY_TYPE_PERCENTAGE);
+            }
+        } else if ($showweight && $showgrade) {
+            $weight = $this->format_percent($row['weightearned']);
         }
 
         return [
@@ -139,20 +157,20 @@ class grade_table implements named_templatable, renderable {
             'url' => $cm && $cm->uservisible ? $cm->url?->out(false) : null,
             'type' => $row['typename'],
             'ishidden' => $row['ishidden'],
-            'status' => $this->export_status($cm, $hasvalue ? $grade : null, $due),
+            'status' => $this->export_status($cm, $hasvalue && $showgrade ? $grade : null, $due, $hasvalue),
             'due' => $due ? [
                 'date' => userdate($due, get_string('strftimedateshortmonthabbr', 'langconfig')),
                 'time' => userdate($due, get_string('strftimetime', 'langconfig')),
             ] : null,
             'weight' => $weight,
-            'weightmax' => $row['weightpossible'] === null ? null : [
+            'weightmax' => !$showweight || $row['weightpossible'] === null ? null : [
                 'value' => $this->format_percent($row['weightpossible']),
                 'label' => get_string('gradetablegrademax', 'format_mtubebs', $this->format_percent($row['weightpossible'])),
             ],
             'weightnote' => $weightnote,
-            'grade' => $this->format_grade($row),
-            'grademax' => $this->format_grademax($item),
-            'feedback' => !$istotal ? $this->format_feedback($grade, $row['gradehidden']) : null,
+            'grade' => $showgrade ? $this->format_grade($row) : null,
+            'grademax' => $showgrade ? $this->format_grademax($item) : null,
+            'feedback' => !$istotal && $this->gradebook->showfeedback ? $this->format_feedback($grade, $row['gradehidden']) : null,
         ];
     }
 
@@ -265,12 +283,15 @@ class grade_table implements named_templatable, renderable {
     /**
      * Exports the status pill: locked, passed, failed or overdue, or null for none.
      *
+     * Passed and failed come from the activity's completion, or else from the grade when it is shown.
+     *
      * @param cm_info|null $cm the activity of the item, if any
-     * @param grade_grade|null $grade the grade, when the viewer can see a value
+     * @param grade_grade|null $grade the grade, when the viewer can see a value and the grade column is shown
      * @param int|null $due
+     * @param bool $graded whether the item has a grade the viewer can see, shown or not: a graded item is not overdue
      * @return array|null
      */
-    protected function export_status(?cm_info $cm, ?grade_grade $grade, ?int $due): ?array {
+    protected function export_status(?cm_info $cm, ?grade_grade $grade, ?int $due, bool $graded): ?array {
         if ($cm && !$cm->uservisible) {
             return ['text' => get_string('gradetablestatuslocked', 'format_mtubebs'), 'islocked' => true];
         }
@@ -288,7 +309,7 @@ class grade_table implements named_templatable, renderable {
         if ($failed) {
             return ['text' => get_string('gradetablestatusfailed', 'format_mtubebs'), 'isfailed' => true];
         }
-        if ($cm && !$grade && $state !== COMPLETION_COMPLETE && $due && $due < time()) {
+        if ($cm && !$graded && $state !== COMPLETION_COMPLETE && $due && $due < time()) {
             return ['text' => get_string('gradetablestatusoverdue', 'format_mtubebs'), 'isoverdue' => true];
         }
         return null;

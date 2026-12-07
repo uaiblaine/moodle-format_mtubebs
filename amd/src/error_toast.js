@@ -23,6 +23,7 @@
 
 import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
+import {escapeHtml} from 'format_mtubebs/escape';
 
 /** @type {string} Webservice error code that should use a warning toast. */
 const WARNING_ERROR_CODE = 'invalidparameter';
@@ -41,7 +42,7 @@ const transportMessage = async(error) => {
             const parsed = JSON.parse(responseText);
             const first = Array.isArray(parsed) ? parsed[0] : parsed;
             if (first?.exception?.message) {
-                return first.exception.message;
+                return escapeHtml(first.exception.message);
             }
         } catch {
             // Not JSON — fall through.
@@ -78,6 +79,9 @@ const toastFromString = async(errorcode, components) => {
 /**
  * Show a toast for AJAX and runtime errors instead of the debug exception modal.
  *
+ * Toasts render HTML, so server and transport messages are escaped here; a string argument must be a language
+ * string, with any value interpolated into it escaped by the caller.
+ *
  * @param {Object|Error|string} error Rejection object, Error, or message string.
  * @returns {Promise<void>}
  */
@@ -107,7 +111,7 @@ export const notifyError = async(error) => {
         }
 
         const type = error?.errorcode === WARNING_ERROR_CODE ? 'warning' : 'danger';
-        await addToast(message, {type});
+        await addToast(escapeHtml(message), {type});
         return;
     }
 

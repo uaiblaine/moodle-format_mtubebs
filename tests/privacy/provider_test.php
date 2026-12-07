@@ -179,4 +179,153 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $name = resume::PREFIX . $this->course1->id;
         $this->assertSame('1', $exported->$name->value);
     }
+
+    /**
+     * The metadata declares the course contacts the course options keep, beside the preference.
+     *
+     * A course's options name the teachers shown as its contacts by user id
+     * (format_mtubebs_normalize_coursecontacts()).
+     */
+    public function test_metadata_declares_the_course_contacts(): void {
+        $collection = provider::get_metadata(new \core_privacy\local\metadata\collection('format_mtubebs'));
+
+        $tables = [];
+        $preferences = [];
+        foreach ($collection->get_collection() as $item) {
+            if ($item instanceof \core_privacy\local\metadata\types\database_table) {
+                $tables[$item->get_name()] = $item->get_privacy_fields();
+            } else if ($item instanceof \core_privacy\local\metadata\types\user_preference) {
+                $preferences[] = $item->get_name();
+            }
+        }
+        $this->assertArrayHasKey('course_format_options', $tables);
+        $this->assertArrayHasKey('value', $tables['course_format_options']);
+        $this->assertContains(provider::SECTION_PREFERENCES_RESUME, $preferences);
+        foreach ($tables['course_format_options'] + ['' => 'privacy:metadata:course_format_options'] as $string) {
+            $this->assertTrue(get_string_manager()->string_exists($string, 'format_mtubebs'), $string);
+        }
+    }
+
+    /**
+     * Store contacts in a course's options the way the options form saves them.
+     *
+     * @param \stdClass $course
+     * @param \stdClass[] $users Contacts, each described by its own username.
+     * @param string $format Format row to write: the plugin's own unless a test needs another.
+     */
+    private function store_contacts(\stdClass $course, array $users, string $format = 'mtubebs'): void {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/course/format/lib.php');
+        $list = [];
+        foreach ($users as $user) {
+            $list[] = ['userid' => (int) $user->id, 'description' => 'About ' . $user->username];
+        }
+        $value = json_encode(['showcoursecontacts' => 1, 'coursecontacts' => json_encode($list)]);
+        $DB->delete_records('course_format_options', [
+            'courseid' => $course->id,
+            'format' => $format,
+            'name' => 'formatoptionstext',
+        ]);
+        $DB->insert_record('course_format_options', (object) [
+            'courseid' => $course->id,
+            'format' => $format,
+            'sectionid' => 0,
+            'name' => 'formatoptionstext',
+            'value' => $value,
+        ]);
+        \core_courseformat\base::reset_course_cache($course->id);
+    }
+
+    /**
+     * The contact user ids a course keeps, as the format reads them.
+     *
+     * @param \stdClass $course
+     * @return int[]
+     */
+    private function stored_contact_ids(\stdClass $course): array {
+        $options = course_get_format($course->id)->get_format_options();
+        return array_map(
+            static fn($c) => (int) $c['userid'],
+            format_mtubebs_normalize_coursecontacts($options['coursecontacts'])
+        );
+    }
+
+    /**
+     * Contacts are found by the format's own options row only.
+     *
+     * The control is a course of another format whose options row holds the same key naming the same
+     * user: it is not found. An unlisted user is found nowhere in the same fixture.
+     */
+    public function test_a_listed_contact_is_found_in_the_courses_of_the_format_only(): void {
+        $listed = $this->getDataGenerator()->create_user();
+        $unlisted = $this->getDataGenerator()->create_user();
+        $topics = $this->getDataGenerator()->create_course(['format' => 'topics']);
+        $this->store_contacts($this->course1, [$listed]);
+        $this->store_contacts($topics, [$listed], 'topics');
+
+        $contextids = array_map('intval', provider::get_contexts_for_userid((int) $listed->id)->get_contextids());
+        $this->assertSame([(int) \context_course::instance($this->course1->id)->id], $contextids);
+        $this->assertSame([], provider::get_contexts_for_userid((int) $unlisted->id)->get_contextids());
+
+        $this->assertSame([(int) $listed->id], $this->users_in($this->course1));
+        $this->assertSame([], $this->users_in($this->course2));
+        $this->assertSame([], $this->users_in($topics));
+    }
+
+    /**
+     * The export says the user is a contact and gives the description, from a context of the user's list.
+     */
+    public function test_the_contact_listing_is_exported(): void {
+        $listed = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $this->store_contacts($this->course1, [$other, $listed]);
+        $context1 = \context_course::instance($this->course1->id);
+
+        // The privacy manager runs as somebody else than the subject.
+        $this->setAdminUser();
+        provider::export_user_data(new approved_contextlist($listed, 'format_mtubebs', [$context1->id]));
+
+        $data = writer::with_context($context1)->get_data([get_string('privacy:path:coursecontacts', 'format_mtubebs')]);
+        $this->assertSame(get_string('yes'), $data->iscontact);
+        $this->assertSame('About ' . $listed->username, $data->description);
+    }
+
+    /**
+     * Deleting one user keeps the other contact, in the course asked and no other.
+     */
+    public function test_delete_for_user_and_users_keeps_the_other_contacts(): void {
+        $first = $this->getDataGenerator()->create_user();
+        $second = $this->getDataGenerator()->create_user();
+        $third = $this->getDataGenerator()->create_user();
+        $this->store_contacts($this->course1, [$first, $second, $third]);
+        $this->store_contacts($this->course2, [$first, $second]);
+        $context1 = \context_course::instance($this->course1->id);
+
+        $this->setAdminUser();
+        provider::delete_data_for_user(new approved_contextlist($first, 'format_mtubebs', [$context1->id]));
+        $this->assertSame([(int) $second->id, (int) $third->id], $this->stored_contact_ids($this->course1));
+        $this->assertSame([(int) $first->id, (int) $second->id], $this->stored_contact_ids($this->course2));
+
+        provider::delete_data_for_users(new approved_userlist($context1, 'format_mtubebs', [(int) $second->id]));
+        $this->assertSame([(int) $third->id], $this->stored_contact_ids($this->course1));
+        $this->assertSame([(int) $first->id, (int) $second->id], $this->stored_contact_ids($this->course2));
+    }
+
+    /**
+     * Deleting a context empties that course's list and no other, and leaves its other options.
+     */
+    public function test_delete_for_all_users_in_context_empties_the_list(): void {
+        $first = $this->getDataGenerator()->create_user();
+        $second = $this->getDataGenerator()->create_user();
+        $this->store_contacts($this->course1, [$first, $second]);
+        $this->store_contacts($this->course2, [$first]);
+
+        $this->setAdminUser();
+        provider::delete_data_for_all_users_in_context(\context_course::instance($this->course1->id));
+
+        $this->assertSame([], $this->stored_contact_ids($this->course1));
+        $this->assertSame([(int) $first->id], $this->stored_contact_ids($this->course2));
+        $this->assertSame([], $this->users_in($this->course1));
+        $this->assertSame(1, (int) course_get_format($this->course1->id)->get_format_options()['showcoursecontacts']);
+    }
 }

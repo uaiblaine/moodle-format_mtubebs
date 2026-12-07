@@ -164,8 +164,7 @@ class formatoptions_form extends \core_form\dynamic_form {
         $target = $this->get_target();
 
         if (property_exists($fromform, 'coursecontacts')) {
-            $decoded = json_decode($fromform->coursecontacts, true);
-            $fromform->coursecontacts = format_mtubebs_normalize_coursecontacts($decoded);
+            $fromform->coursecontacts = $this->offered_contacts((string) $fromform->coursecontacts);
         }
         foreach ($fromform as $key => $unused) {
             if (strpos((string) $key, 'mform_') === 0) {
@@ -484,12 +483,11 @@ class formatoptions_form extends \core_form\dynamic_form {
         require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
 
         $errors = [];
-        $contacts = [];
-        if (!empty($data['coursecontacts'])) {
-            $decoded = json_decode($data['coursecontacts'], true);
-            $contacts = format_mtubebs_normalize_coursecontacts($decoded);
-        }
         $target = $this->get_target();
+        $contacts = [];
+        if (!empty($data['coursecontacts']) && $target['origin'] !== 'settingspage') {
+            $contacts = $this->offered_contacts((string) $data['coursecontacts']);
+        }
         if (
             $data['showcoursecontacts'] == 1
             && empty($contacts) && $target['origin'] !== 'settingspage' && $target['courseid'] != SITEID
@@ -503,8 +501,48 @@ class formatoptions_form extends \core_form\dynamic_form {
         if ($link !== '' && clean_param($link, PARAM_URL) !== $link) {
             $errors['announcementlink'] = get_string('invalidurl', 'format_mtubebs');
         }
+        // The course page hands the video to the interactive video player by the type its address names.
+        $video = trim((string) ($data['coursevideo'] ?? ''));
+        if ($video !== '' && !self::is_supported_video_url($video)) {
+            $errors['coursevideo'] = get_string('invalidvideourl', 'format_mtubebs');
+        }
 
         return $errors;
+    }
+
+    /**
+     * Whether a course video address is a web address of a type the interactive video player plays.
+     *
+     * @param string $url The address as posted.
+     * @return bool
+     */
+    private static function is_supported_video_url(string $url): bool {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/interactivevideo/lib.php');
+        return clean_param($url, PARAM_URL) === $url
+            && preg_match('~^https?://~i', $url) === 1
+            && interactivevideo_get_type_from_url($url) !== '';
+    }
+
+    /**
+     * The posted course contacts, kept only for the people the contacts editor offers in this course.
+     *
+     * The editor ({@see format_mtubebs_get_coursecontacts_editor_rows()}) lists the course's
+     * enrolled holders of moodle/course:manageactivities; any other user id is a raw post.
+     *
+     * @param string $posted The contacts as JSON.
+     * @return array List of ['userid' => int, 'description' => string].
+     */
+    private function offered_contacts(string $posted): array {
+        $contacts = format_mtubebs_normalize_coursecontacts(json_decode($posted, true));
+        $offered = array_map('intval', array_column(
+            format_mtubebs_get_coursecontacts_editor_rows($this->get_target()['context'], []),
+            'userid'
+        ));
+        return array_values(array_filter(
+            $contacts,
+            fn(array $contact): bool => in_array($contact['userid'], $offered, true)
+        ));
     }
 
     /**

@@ -21,6 +21,7 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
@@ -50,6 +51,12 @@ class provider implements
      * @return collection A listing of user data stored through this system.
      */
     public static function get_metadata(collection $collection): collection {
+        // Core's table: a course's options name its contacts by user id (format_mtubebs_normalize_coursecontacts()).
+        $collection->add_database_table(
+            'course_format_options',
+            ['value' => 'privacy:metadata:course_format_options:value'],
+            'privacy:metadata:course_format_options'
+        );
         $collection->add_user_preference(
             self::SECTION_PREFERENCES_RESUME,
             'privacy:metadata:preference:mtubebslastsection'
@@ -140,14 +147,19 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         global $DB;
 
-        // The data this plugin holds is a user preference per course, which core exports with the
-        // user's preferences but never deletes per course: the course contexts found here are what
-        // the per-user deletes below receive. The course id is read from the name in PHP (casting
-        // the suffix in SQL is database-specific).
+        // Two kinds of data name the user: a resume preference per course, which core exports with the
+        // user's preferences but never deletes per course, and a listing among a course's contacts. The
+        // preference's course id is read from the name in PHP (casting the suffix in SQL is
+        // database-specific).
         $contextlist = new contextlist();
         $courseids = [];
         foreach (self::get_stored_course_preferences($userid) as $entry) {
             $courseids[$entry->courseid] = $entry->courseid;
+        }
+        foreach (self::get_course_contacts() as $courseid => $contacts) {
+            if (isset(self::contact_userids($contacts)[$userid])) {
+                $courseids[$courseid] = $courseid;
+            }
         }
         if ($courseids === []) {
             return $contextlist;
@@ -182,6 +194,11 @@ class provider implements
             'SELECT up.userid FROM {user_preferences} up WHERE up.name = :name',
             ['name' => self::SECTION_PREFERENCES_RESUME . (int) $context->instanceid]
         );
+
+        $contacts = self::get_course_contacts((int) $context->instanceid);
+        if (isset($contacts[(int) $context->instanceid])) {
+            $userlist->add_users(array_keys(self::contact_userids($contacts[(int) $context->instanceid])));
+        }
     }
 
     /**
@@ -190,6 +207,26 @@ class provider implements
      * @param approved_contextlist $contextlist The approved contexts to export information for.
      */
     public static function export_user_data(approved_contextlist $contextlist): void {
+        $userid = (int) $contextlist->get_user()->id;
+
+        foreach ($contextlist->get_contexts() as $context) {
+            if (!$context instanceof context_course) {
+                continue;
+            }
+            $contacts = self::get_course_contacts((int) $context->instanceid);
+            foreach ($contacts[(int) $context->instanceid] ?? [] as $contact) {
+                if ((int) $contact['userid'] !== $userid) {
+                    continue;
+                }
+                writer::with_context($context)->export_data(
+                    [get_string('privacy:path:coursecontacts', 'format_mtubebs')],
+                    (object) [
+                        'iscontact' => transform::yesno(true),
+                        'description' => $contact['description'],
+                    ]
+                );
+            }
+        }
     }
 
     /**
@@ -205,6 +242,7 @@ class provider implements
         // Nothing else removes these. Core only wipes user_preferences in the CONTEXT_USER
         // branch of its own provider.
         self::delete_course_preferences($context->instanceid);
+        self::remove_course_contacts((int) $context->instanceid, null);
     }
 
     /**
@@ -231,6 +269,9 @@ class provider implements
         }
 
         self::delete_course_preferences($courseids, [$user->id]);
+        foreach ($courseids as $courseid) {
+            self::remove_course_contacts((int) $courseid, [(int) $user->id]);
+        }
     }
 
     /**
@@ -252,6 +293,115 @@ class provider implements
         }
 
         self::delete_course_preferences($context->instanceid, $userids);
+        self::remove_course_contacts((int) $context->instanceid, array_map('intval', $userids));
+    }
+
+    /**
+     * The rows that hold this format's options, one per course, decoded.
+     *
+     * Only the format's own options row is read, and the LIKE only spares decoding every course's
+     * options: the decision is made on the decoded key.
+     *
+     * @param int|null $courseid Restrict to one course; every course of the format when null.
+     * @return array[] Course id => the stored contacts, normalised, for each course that has a list.
+     */
+    private static function get_course_contacts(?int $courseid = null): array {
+        $found = [];
+        foreach (self::get_options_rows($courseid) as $row) {
+            $contacts = format_mtubebs_normalize_coursecontacts($row['options']['coursecontacts'] ?? null);
+            if ($contacts !== []) {
+                $found[$row['courseid']] = $contacts;
+            }
+        }
+        return $found;
+    }
+
+    /**
+     * The decoded options of the courses that store contacts.
+     *
+     * @param int|null $courseid Restrict to one course.
+     * @return array[] Each ['courseid' => int, 'options' => array].
+     */
+    private static function get_options_rows(?int $courseid): array {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+
+        $params = [
+            'format' => 'mtubebs',
+            'name' => 'formatoptionstext',
+            'needle' => '%coursecontacts%',
+        ];
+        $where = 'cfo.format = :format AND cfo.name = :name AND cfo.sectionid = 0 AND ' .
+            $DB->sql_like('cfo.value', ':needle');
+        if ($courseid !== null) {
+            $where .= ' AND cfo.courseid = :courseid';
+            $params['courseid'] = $courseid;
+        }
+
+        $rows = [];
+        $records = $DB->get_recordset_sql(
+            "SELECT cfo.id, cfo.courseid, cfo.value
+               FROM {course_format_options} cfo
+               JOIN {course} c ON c.id = cfo.courseid
+              WHERE {$where}",
+            $params
+        );
+        foreach ($records as $record) {
+            $options = json_decode((string) $record->value, true);
+            if (is_array($options) && array_key_exists('coursecontacts', $options)) {
+                $rows[] = ['courseid' => (int) $record->courseid, 'options' => $options];
+            }
+        }
+        $records->close();
+        return $rows;
+    }
+
+    /**
+     * The user ids of a contacts list, as keys.
+     *
+     * @param array[] $contacts Normalised contacts.
+     * @return bool[] User id => true.
+     */
+    private static function contact_userids(array $contacts): array {
+        $ids = [];
+        foreach ($contacts as $contact) {
+            $ids[(int) $contact['userid']] = true;
+        }
+        return $ids;
+    }
+
+    /**
+     * Take users out of a course's contacts, or empty the list.
+     *
+     * The list is rewritten through the same normaliser the form saves with, keeping the shape it was
+     * stored in, and the course format cache is reset so every reader sees it.
+     *
+     * @param int $courseid Course id.
+     * @param int[]|null $userids Users to remove; null empties the list.
+     */
+    private static function remove_course_contacts(int $courseid, ?array $userids): void {
+        global $DB;
+
+        foreach (self::get_options_rows($courseid) as $row) {
+            $options = $row['options'];
+            $stored = $options['coursecontacts'];
+            $contacts = format_mtubebs_normalize_coursecontacts($stored);
+            $kept = $userids === null ? [] : array_values(array_filter(
+                $contacts,
+                static fn(array $contact): bool => !in_array((int) $contact['userid'], $userids, true)
+            ));
+            if ($kept === $contacts) {
+                continue;
+            }
+            $options['coursecontacts'] = is_string($stored) ? json_encode($kept) : $kept;
+            $DB->set_field(
+                'course_format_options',
+                'value',
+                json_encode($options),
+                ['courseid' => $courseid, 'format' => 'mtubebs', 'name' => 'formatoptionstext', 'sectionid' => 0]
+            );
+            \core_courseformat\base::reset_course_cache($courseid);
+        }
     }
 
     /**

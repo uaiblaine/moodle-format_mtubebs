@@ -16,6 +16,8 @@
 
 namespace format_mtubebs;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+
 /**
  * Tests for format options nobody saved and options of other formats.
  *
@@ -23,8 +25,8 @@ namespace format_mtubebs;
  * @category   test
  * @copyright  2026 Sokunthearith Makara <sokunthearithmakara@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \format_mtubebs
  */
+#[CoversClass(\format_mtubebs::class)]
 final class format_options_test extends \advanced_testcase {
     /**
      * The format options fall back to the defaults when what is saved is not a list of options.
@@ -60,5 +62,76 @@ final class format_options_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('sectionnav', $options);
         $this->assertArrayNotHasKey('primarycolor', $options);
         $this->assertEquals(0, $options['showsearch']);
+    }
+
+    /**
+     * The options core's web services hand any participant are the ones the course page script reads.
+     *
+     * core_course_get_courses_by_field returns get_config_for_external() to whoever may access
+     * the course: a learner gets neither the stored options text, nor the links, nor the
+     * contacts, nor an expired announcement. The control in the same method: the course's
+     * section label and a current announcement reach them.
+     */
+    public function test_external_config_carries_only_the_scripts_options(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'mtubebs']);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $student = $generator->create_and_enrol($course, 'student');
+        $store = function (int $showuntil) use ($course, $teacher): void {
+            course_get_format($course->id)->update_course_format_options(['formatoptionstext' => json_encode([
+                'links' => 'Docs|fa fa-book|https://example.com/doc?token=secret',
+                'coursecontacts' => [['userid' => (int) $teacher->id, 'description' => 'Office hours']],
+                'sectionlabel' => 'chapter',
+                'announcementdesc' => 'News',
+                'announcementtitle' => 'Title',
+                'announcementlink' => 'https://example.com/news',
+                'announcementshowuntil' => $showuntil,
+            ])]);
+        };
+        $fetch = function () use ($course): array {
+            $_POST['sesskey'] = sesskey();
+            $response = \core_external\external_api::call_external_function(
+                'core_course_get_courses_by_field',
+                ['field' => 'id', 'value' => $course->id]
+            );
+            $this->assertFalse($response['error']);
+            return array_column($response['data']['courses'][0]['courseformatoptions'], 'value', 'name');
+        };
+        $this->setUser($student);
+
+        $store(time() - HOURSECS);
+        $options = $fetch();
+        $this->assertSame([], array_diff(array_keys($options), format_mtubebs_viewer_option_keys()));
+        $this->assertArrayNotHasKey('formatoptionstext', $options);
+        $this->assertArrayNotHasKey('links', $options);
+        $this->assertArrayNotHasKey('coursecontacts', $options);
+        $this->assertSame('', (string) $options['announcementdesc']);
+        $this->assertSame('chapter', $options['sectionlabel']);
+
+        $store(time() + DAYSECS);
+        $this->assertSame('News', $fetch()['announcementdesc']);
+    }
+
+    /**
+     * The contacts list is capped at twenty, and each description is short plain text.
+     *
+     * Twenty-one contacts give the first twenty, in order (the control: those twenty are kept).
+     */
+    public function test_contacts_are_capped_and_cleaned(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+        $contacts = [];
+        for ($userid = 1; $userid <= 21; $userid++) {
+            $contacts[] = ['userid' => $userid, 'description' => '<b>Hours</b> ' . str_repeat('x', 300)];
+        }
+
+        $normalized = format_mtubebs_normalize_coursecontacts($contacts);
+
+        $this->assertSame(range(1, 20), array_column($normalized, 'userid'));
+        $this->assertSame(255, \core_text::strlen($normalized[0]['description']));
+        $this->assertStringStartsWith('Hours x', $normalized[0]['description']);
     }
 }

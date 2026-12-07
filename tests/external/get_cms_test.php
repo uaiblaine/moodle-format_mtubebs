@@ -99,12 +99,13 @@ final class get_cms_test extends \advanced_testcase {
     /**
      * The rows the service returns to the current user, keyed by cmid.
      *
+     * @param int|null $courseid The course asked for; the fixture's course by default.
      * @return array
      */
-    private function rows(): array {
+    private function rows(?int $courseid = null): array {
         $_POST['sesskey'] = sesskey();
         $response = \core_external\external_api::call_external_function('format_mtubebs_get_cms', [
-            'courseid' => $this->course->id,
+            'courseid' => $courseid ?? $this->course->id,
         ]);
         $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
         $rows = [];
@@ -201,5 +202,138 @@ final class get_cms_test extends \advanced_testcase {
 
         $this->assertSame('Say "hi" & bye', $open['nameattr']);
         $this->assertStringNotContainsString('&amp;', $open['url']);
+    }
+
+    /**
+     * An activity in a section the learner may not open is not listed, though it is shown restricted on its own.
+     *
+     * cm_info marks an activity with its own shown restriction as visible on the course page whatever its
+     * section says (the convenient fact, asserted first); core's course page renders no activity list in a
+     * section the learner cannot open, hidden entirely or shown restricted. Controls in the same method: the
+     * same kind of activity in an open section is listed, shown restricted and without a link, and the
+     * teacher gets all three.
+     */
+    public function test_an_activity_in_a_restricted_section_is_not_listed(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'mtubebs', 'numsections' => 3]);
+        $future = [\availability_date\condition::get_json('>=', time() + DAYSECS)];
+        $ownrestriction = json_encode(\core_availability\tree::get_root_json($future, \core_availability\tree::OP_AND, true));
+        $pages = [];
+        foreach ([1, 2, 3] as $sectionnum) {
+            $pages[$sectionnum] = $generator->create_module('page', [
+                'course' => $course->id,
+                'section' => $sectionnum,
+                'availability' => $ownrestriction,
+            ]);
+        }
+        // Section 2 is hidden entirely from the learner, section 3 shown restricted.
+        foreach ([2 => false, 3 => true] as $sectionnum => $showc) {
+            $DB->set_field(
+                'course_sections',
+                'availability',
+                json_encode(\core_availability\tree::get_root_json($future, \core_availability\tree::OP_AND, $showc)),
+                ['course' => $course->id, 'section' => $sectionnum]
+            );
+        }
+        rebuild_course_cache($course->id, true);
+        $student = $generator->create_and_enrol($course, 'student');
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+
+        $this->setUser($student);
+        $modinfo = get_fast_modinfo($course);
+        foreach ([2, 3] as $sectionnum) {
+            $this->assertFalse($modinfo->get_section_info($sectionnum)->uservisible);
+            $this->assertTrue($modinfo->get_cm($pages[$sectionnum]->cmid)->is_visible_on_course_page());
+        }
+
+        $rows = $this->rows((int) $course->id);
+
+        $this->assertArrayNotHasKey((int) $pages[2]->cmid, $rows);
+        $this->assertArrayNotHasKey((int) $pages[3]->cmid, $rows);
+        $open = $rows[(int) $pages[1]->cmid];
+        $this->assertFalse($open['visible']);
+
+        $this->setUser($teacher);
+        $rows = $this->rows((int) $course->id);
+        foreach ($pages as $page) {
+            $this->assertTrue($rows[(int) $page->cmid]['visible']);
+        }
+    }
+
+    /**
+     * A row the learner cannot open carries no address; the open row beside it (control) keeps its own.
+     */
+    public function test_a_restricted_row_carries_no_url(): void {
+        $this->setUser($this->student);
+
+        $rows = $this->rows();
+
+        $this->assertSame('', $rows[(int) $this->restricted->cmid]['url']);
+        $this->assertStringContainsString(
+            '/mod/page/view.php?id=' . $this->open->cmid,
+            $rows[(int) $this->open->cmid]['url']
+        );
+
+        $this->setUser($this->teacher);
+        $this->assertStringContainsString(
+            '/mod/page/view.php?id=' . $this->restricted->cmid,
+            $this->rows()[(int) $this->restricted->cmid]['url']
+        );
+    }
+
+    /**
+     * An outcome whose grade item is hidden is not attached for a learner, as core's grade item hides it.
+     *
+     * Controls in the same method: the teacher (moodle/grade:viewhidden) gets it while hidden; for the
+     * learner it comes back when the item is shown again, and when a hidden-until date has passed, and stays
+     * away while that date is still ahead.
+     */
+    public function test_a_hidden_outcome_is_not_attached_for_a_learner(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        set_config('enableoutcomes', 1);
+        $generator = $this->getDataGenerator();
+        $assign = $generator->create_module('assign', ['course' => $this->course->id, 'section' => 1, 'name' => 'Brief']);
+        $scale = $generator->create_scale(['courseid' => $this->course->id]);
+        $outcome = $generator->create_grade_outcome([
+            'courseid' => $this->course->id,
+            'shortname' => 'ux',
+            'fullname' => 'Explain UX',
+            'scaleid' => $scale->id,
+        ]);
+        $outcomeitem = $generator->create_grade_item([
+            'courseid' => $this->course->id,
+            'itemname' => 'Brief outcome',
+            'itemtype' => 'mod',
+            'itemmodule' => 'assign',
+            'iteminstance' => $assign->id,
+            'itemnumber' => 1000,
+            'outcomeid' => $outcome->id,
+            'gradetype' => GRADE_TYPE_SCALE,
+            'scaleid' => $scale->id,
+        ]);
+        $item = \grade_item::fetch(['id' => $outcomeitem->id]);
+        $cmid = (int) $assign->cmid;
+
+        $this->setUser($this->student);
+        $this->assertSame([(int) $outcome->id], array_column($this->rows()[$cmid]['outcomes'], 'id'));
+
+        $item->set_hidden(1);
+        $this->assertTrue(\grade_item::fetch(['id' => $item->id])->is_hidden());
+        $this->assertSame([], $this->rows()[$cmid]['outcomes']);
+        $this->assertSame('', $this->rows()[$cmid]['outcomeids']);
+
+        $this->setUser($this->teacher);
+        $this->assertSame([(int) $outcome->id], array_column($this->rows()[$cmid]['outcomes'], 'id'));
+
+        $this->setUser($this->student);
+        $item->set_hidden(time() + DAYSECS);
+        $this->assertSame([], $this->rows()[$cmid]['outcomes']);
+        $item->set_hidden(time() - DAYSECS);
+        $this->assertFalse(\grade_item::fetch(['id' => $item->id])->is_hidden());
+        $this->assertSame([(int) $outcome->id], array_column($this->rows()[$cmid]['outcomes'], 'id'));
+        $item->set_hidden(0);
+        $this->assertSame([(int) $outcome->id], array_column($this->rows()[$cmid]['outcomes'], 'id'));
     }
 }

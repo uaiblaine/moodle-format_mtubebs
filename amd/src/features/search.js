@@ -28,6 +28,7 @@ import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {animateModal, elems} from '../ui';
 import {notifyError} from 'format_mtubebs/error_toast';
+import {escapeHtml} from 'format_mtubebs/escape';
 import {getStrings} from 'core/str';
 import {registerModalType, syncModalUrl, clearModalUrl} from 'format_mtubebs/modal_launcher';
 import {emptyModalHeader} from './modal_fullscreen';
@@ -35,11 +36,6 @@ import {emptyModalHeader} from './modal_fullscreen';
 /** @type {Object<number, Array>} Cached CMS lists keyed by course id. */
 const cmsCache = {};
 
-const escapeHtml = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 
 const idSet = (value) => String(value || '')
     .split(',')

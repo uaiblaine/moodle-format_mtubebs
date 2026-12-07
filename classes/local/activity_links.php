@@ -104,8 +104,11 @@ class activity_links {
     /**
      * Outcomes linked to course modules, keyed by cmid.
      *
+     * An outcome whose grade item is hidden only for a viewer who may see hidden grades, as
+     * {@see \grade_item::is_hidden()} decides (hidden, or hidden until a date still ahead).
+     *
      * @param int[] $cmids
-     * @param \context $context Context the names are formatted in.
+     * @param \context $context The course context: the names are formatted in it and the viewer's access read there.
      * @return array<int, array<int, array{id: int, name: string}>>
      */
     public static function outcomes(array $cmids, \context $context): array {
@@ -116,6 +119,11 @@ class activity_links {
         }
 
         [$insql, $params] = $DB->get_in_or_equal($cmids, SQL_PARAMS_NAMED, 'cm');
+        $hiddensql = '';
+        if (!has_capability('moodle/grade:viewhidden', $context)) {
+            $hiddensql = 'AND (gi.hidden = 0 OR (gi.hidden > 1 AND gi.hidden <= :now))';
+            $params['now'] = time();
+        }
         $rows = $DB->get_records_sql(
             "SELECT DISTINCT gi.id, cm.id AS cmid, go.id AS outcomeid, go.shortname, go.fullname
                FROM {grade_items} gi
@@ -127,6 +135,7 @@ class activity_links {
                JOIN {grade_outcomes} go ON go.id = gi.outcomeid
               WHERE gi.itemtype = 'mod'
                 AND cm.id {$insql}
+                {$hiddensql}
            ORDER BY go.shortname ASC",
             $params
         );
