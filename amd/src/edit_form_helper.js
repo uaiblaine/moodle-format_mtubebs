@@ -229,15 +229,19 @@ export const init = async() => {
                     for (let i = 0; i < links.length - 1; i++) {
                         $current.clone().appendTo($customnodegroup);
                     }
+                    // The saved value comes through format_string(), so undo its HTML escaping.
+                    const decode = (text) => {
+                        const textarea = document.createElement('textarea');
+                        textarea.innerHTML = text || '';
+                        return textarea.value;
+                    };
                     for (let i = 0; i < links.length; i++) {
                         let link = links[i].split('|');
                         let $inputgroup = $customnodegroup.find('.input-group').eq(i);
-                        $inputgroup.find('input[name="node-name"]').val(link[0]);
-                        $inputgroup.find('input[name="node-icon"]').val(link[1] || 'far fa-circle').trigger('change');
-                        const textarea = document.createElement('textarea');
-                        textarea.innerHTML = link[2];
-                        const url = textarea.value;
-                        $inputgroup.find('input[name="node-url"]').val(url);
+                        $inputgroup.find('input[name="node-name"]').val(decode(link[0]));
+                        $inputgroup.find('input[name="node-url"]').val(decode(link[2]));
+                        // Last: its change handler rewrites the links field from the inputs, so they must all be filled.
+                        $inputgroup.find('input[name="node-icon"]').val(decode(link[1]) || 'far fa-circle').trigger('change');
                     }
                 }
 
@@ -264,8 +268,8 @@ export const init = async() => {
                     }
                     let link = '';
                     link += $this.find('input[name="node-name"]').val().trim() + '|';
-                    link += $this.find('input[name="node-icon"]').val().trim() + '|';
-                    link += $this.find('input[name="node-url"]').val().trim() || 'far fa-circle';
+                    link += ($this.find('input[name="node-icon"]').val().trim() || 'far fa-circle') + '|';
+                    link += $this.find('input[name="node-url"]').val().trim();
                     links.push(link);
                 });
                 let modal = $('#customnodegroup').closest('.modal');

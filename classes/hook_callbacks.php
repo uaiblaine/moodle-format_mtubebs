@@ -63,6 +63,9 @@ class hook_callbacks {
             return;
         }
 
+        // Lets the styles target one Moodle version, for example moodle-501 for 5.1.
+        $PAGE->add_body_class('moodle-' . $CFG->branch);
+
         if (self::is_distraction_free_page()) {
             $PAGE->add_body_class('mtubebs-distraction-free');
             // The title of these pages is the course name.
