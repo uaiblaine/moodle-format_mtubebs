@@ -135,10 +135,11 @@ class grade_table implements named_templatable, renderable {
         }
 
         // The earned weight is computed from the grade, so it follows the grade's setting. The course total
-        // has no parent to weigh in: show its percentage, as the core report's Percentage column does.
+        // has no parent to weigh in: show its percentage, as the core report's Percentage column does; with no
+        // grade column that percentage is the hidden total itself, so it needs the grade's setting too.
         $weight = null;
         if ($showweight && $row['type'] === gradebook::ROW_COURSETOTAL) {
-            if ($hasvalue && $this->gradebook->showpercentage) {
+            if ($hasvalue && $showgrade && $this->gradebook->showpercentage) {
                 $weight = grade_format_gradevalue($row['value'], $item, true, GRADE_DISPLAY_TYPE_PERCENTAGE);
             }
         } else if ($showweight && $showgrade) {

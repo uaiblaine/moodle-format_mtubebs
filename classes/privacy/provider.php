@@ -215,14 +215,15 @@ class provider implements
             }
             $contacts = self::get_course_contacts((int) $context->instanceid);
             foreach ($contacts[(int) $context->instanceid] ?? [] as $contact) {
-                if ((int) $contact['userid'] !== $userid) {
+                if (self::entry_userid($contact) !== $userid) {
                     continue;
                 }
+                $description = is_array($contact) ? (string) ($contact['description'] ?? '') : '';
                 writer::with_context($context)->export_data(
                     [get_string('privacy:path:coursecontacts', 'format_mtubebs')],
                     (object) [
                         'iscontact' => transform::yesno(true),
-                        'description' => $contact['description'],
+                        'description' => clean_param($description, PARAM_TEXT),
                     ]
                 );
             }
@@ -300,15 +301,17 @@ class provider implements
      * The rows that hold this format's options, one per course, decoded.
      *
      * Only the format's own options row is read, and the LIKE only spares decoding every course's
-     * options: the decision is made on the decoded key.
+     * options: the decision is made on the decoded key. The list is read raw, never through
+     * format_mtubebs_normalize_coursecontacts(): core's course form and a restore store it without that
+     * cap and cleaning, and a user past the cap would otherwise be neither found nor erased.
      *
      * @param int|null $courseid Restrict to one course; every course of the format when null.
-     * @return array[] Course id => the stored contacts, normalised, for each course that has a list.
+     * @return array[] Course id => the stored entries, as stored, for each course that has a list.
      */
     private static function get_course_contacts(?int $courseid = null): array {
         $found = [];
         foreach (self::get_options_rows($courseid) as $row) {
-            $contacts = format_mtubebs_normalize_coursecontacts($row['options']['coursecontacts'] ?? null);
+            $contacts = self::decode_contacts($row['options']['coursecontacts'] ?? null);
             if ($contacts !== []) {
                 $found[$row['courseid']] = $contacts;
             }
@@ -323,8 +326,7 @@ class provider implements
      * @return array[] Each ['courseid' => int, 'options' => array].
      */
     private static function get_options_rows(?int $courseid): array {
-        global $DB, $CFG;
-        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+        global $DB;
 
         $params = [
             'format' => 'mtubebs',
@@ -357,24 +359,56 @@ class provider implements
     }
 
     /**
+     * The stored contacts list as its entries, with the same tolerance as the format's reader.
+     *
+     * @param mixed $stored The stored value: a JSON string, a comma separated string or an array.
+     * @return array The entries exactly as stored.
+     */
+    private static function decode_contacts($stored): array {
+        if (is_string($stored)) {
+            $decoded = json_decode($stored, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                return $decoded;
+            }
+            $stored = array_map('trim', explode(',', $stored));
+        }
+        return is_array($stored) ? $stored : [];
+    }
+
+    /**
+     * The user id an entry of the stored list names.
+     *
+     * @param mixed $entry One stored entry.
+     * @return int The user id, 0 when it names none.
+     */
+    private static function entry_userid($entry): int {
+        if (is_array($entry) && array_key_exists('userid', $entry)) {
+            return is_scalar($entry['userid']) ? (int) $entry['userid'] : 0;
+        }
+        return is_numeric($entry) ? (int) $entry : 0;
+    }
+
+    /**
      * The user ids of a contacts list, as keys.
      *
-     * @param array[] $contacts Normalised contacts.
+     * @param array $contacts Stored entries.
      * @return bool[] User id => true.
      */
     private static function contact_userids(array $contacts): array {
         $ids = [];
         foreach ($contacts as $contact) {
-            $ids[(int) $contact['userid']] = true;
+            $ids[self::entry_userid($contact)] = true;
         }
+        unset($ids[0]);
         return $ids;
     }
 
     /**
      * Take users out of a course's contacts, or empty the list.
      *
-     * The list is rewritten through the same normaliser the form saves with, keeping the shape it was
-     * stored in, and the course format cache is reset so every reader sees it.
+     * Only the entries naming the users go: every other entry is written back as stored, beyond the
+     * form's cap and uncleaned, in the shape the list was stored in. The course format cache is reset
+     * so every reader sees it.
      *
      * @param int $courseid Course id.
      * @param int[]|null $userids Users to remove; null empties the list.
@@ -385,10 +419,10 @@ class provider implements
         foreach (self::get_options_rows($courseid) as $row) {
             $options = $row['options'];
             $stored = $options['coursecontacts'];
-            $contacts = format_mtubebs_normalize_coursecontacts($stored);
+            $contacts = self::decode_contacts($stored);
             $kept = $userids === null ? [] : array_values(array_filter(
                 $contacts,
-                static fn(array $contact): bool => !in_array((int) $contact['userid'], $userids, true)
+                static fn($contact): bool => !in_array(self::entry_userid($contact), $userids, true)
             ));
             if ($kept === $contacts) {
                 continue;

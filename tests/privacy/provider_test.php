@@ -328,4 +328,55 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame([], $this->users_in($this->course1));
         $this->assertSame(1, (int) course_get_format($this->course1->id)->get_format_options()['showcoursecontacts']);
     }
+
+    /**
+     * A list stored raw, past the form's cap, is read and erased by user id and nothing else changes.
+     *
+     * Core's course form and a restore store the options without the save filter: 25 entries, the subject
+     * at position 23, a dirty description on another one. The control is the other 24 entries, which must
+     * come back byte for byte.
+     */
+    public function test_a_subject_past_the_cap_is_found_exported_and_erased_leaving_the_rest_as_stored(): void {
+        global $DB;
+        $subject = $this->getDataGenerator()->create_user();
+        $list = [];
+        for ($i = 1; $i <= 25; $i++) {
+            $list[] = ['userid' => $i === 23 ? (int) $subject->id : 900000 + $i, 'description' => 'Entry ' . $i];
+        }
+        $list[4]['description'] = '<b>Dirty</b> & <i>text</i>';
+        $list[22]['description'] = '<b>Mine</b>';
+        $raw = json_encode(['coursecontacts' => json_encode($list)]);
+        $where = ['courseid' => $this->course1->id, 'name' => 'formatoptionstext'];
+        $DB->delete_records('course_format_options', $where);
+        $DB->insert_record('course_format_options', (object) [
+            'courseid' => $this->course1->id,
+            'format' => 'mtubebs',
+            'sectionid' => 0,
+            'name' => 'formatoptionstext',
+            'value' => $raw,
+        ]);
+        $context1 = \context_course::instance($this->course1->id);
+
+        $this->assertSame([(int) $context1->id], array_map(
+            'intval',
+            provider::get_contexts_for_userid((int) $subject->id)->get_contextids()
+        ));
+        $this->assertContains((int) $subject->id, $this->users_in($this->course1));
+
+        $this->setAdminUser();
+        provider::export_user_data(new approved_contextlist($subject, 'format_mtubebs', [$context1->id]));
+        $data = writer::with_context($context1)->get_data([get_string('privacy:path:coursecontacts', 'format_mtubebs')]);
+        $this->assertSame('Mine', $data->description);
+
+        provider::delete_data_for_user(new approved_contextlist($subject, 'format_mtubebs', [$context1->id]));
+
+        $stored = json_decode(
+            $DB->get_field('course_format_options', 'value', ['courseid' => $this->course1->id, 'name' => 'formatoptionstext']),
+            true
+        );
+        $expected = $list;
+        unset($expected[22]);
+        $this->assertSame(json_encode(array_values($expected)), $stored['coursecontacts']);
+        $this->assertNotContains((int) $subject->id, $this->users_in($this->course1));
+    }
 }

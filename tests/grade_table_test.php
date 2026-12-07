@@ -311,11 +311,13 @@ final class grade_table_test extends \advanced_testcase {
     }
 
     /**
-     * Values computed from the grade follow the grade's setting, and the course total's percentage its own.
+     * Values computed from the grade follow the grade's setting, and the course total's percentage its own too.
      *
      * With the grade column off, the weight column keeps each item's configured weight and drops the earned
-     * part (40% of 50% earned tells the grade). The course total's percentage follows "Show percentage", as
-     * core's Percentage column does. Controls: both on, in the same method.
+     * part (40% of 50% earned tells the grade), and the course total's percentage, which is the learner's
+     * total in this table's one column, is dropped though "Show percentage" and "Show weightings" are on.
+     * With the grade on, the percentage still follows "Show percentage". Controls: everything on, and the grade
+     * turned back on, in the same method.
      */
     public function test_values_derived_from_the_grade_follow_its_settings(): void {
         $gen = $this->getDataGenerator();
@@ -337,14 +339,22 @@ final class grade_table_test extends \advanced_testcase {
         $this->assertSame('80.00 %', $rows[$total]['weight']);
 
         grade_set_setting($course->id, 'report_user_showgrade', 0);
-        $rows = array_column($this->export($course, (int)$student->id)['rows'], null, 'name');
+        $data = $this->export($course, (int)$student->id);
+        $this->assertTrue($data['showweight']);
+        $rows = array_column($data['rows'], null, 'name');
         $this->assertNull($rows['Participation']['weight']);
         $this->assertSame('50%', $rows['Participation']['weightmax']['value']);
+        $this->assertNull($rows[$total]['weight']);
+        $this->assertNull($rows[$total]['grade']);
+
+        grade_set_setting($course->id, 'report_user_showgrade', 1);
+        $rows = array_column($this->export($course, (int)$student->id)['rows'], null, 'name');
         $this->assertSame('80.00 %', $rows[$total]['weight']);
 
         grade_set_setting($course->id, 'report_user_showpercentage', 0);
         $rows = array_column($this->export($course, (int)$student->id)['rows'], null, 'name');
         $this->assertNull($rows[$total]['weight']);
+        $this->assertSame('40.00', $rows[$total]['grade']);
     }
 
     /**

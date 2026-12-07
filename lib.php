@@ -736,13 +736,16 @@ function format_mtubebs_normalize_coursecontacts($contacts): array {
 /**
  * Build course contacts editor rows for the format options form.
  *
+ * The people offered are the course's active editors: format.php shows no contact whose
+ * enrolment is suspended or ended, and the save keeps only the people offered here.
+ *
  * @param context $context Course context.
  * @param mixed $savedcontacts Saved course contacts value.
  * @return array Row data for the coursecontacts-editor template.
  */
 function format_mtubebs_get_coursecontacts_editor_rows(context $context, $savedcontacts): array {
     $savedcontacts = format_mtubebs_normalize_coursecontacts($savedcontacts);
-    $users = get_enrolled_users($context, 'moodle/course:manageactivities');
+    $users = get_enrolled_users($context, 'moodle/course:manageactivities', 0, 'u.*', null, 0, 0, true);
     $rows = [];
     $used = [];
 

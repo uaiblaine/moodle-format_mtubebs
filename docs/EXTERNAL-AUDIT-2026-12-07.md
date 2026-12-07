@@ -27,7 +27,29 @@ Every guard has a mutation gate in `mutations/gates.conf` (J1-J4, SEC02a-SEC10f,
 I1-I9, C2, T2-T8, and the privacy gates). Results of the sweeps and of the matrix are in the pull
 request body.
 
-## 3. Open after this round
+## 3. Security diff read of the fixes
+
+A `security-diff-read` of the fixes found nothing blocking and five smaller items:
+
+- N1, fixed: the privacy provider read the stored contacts through the display normaliser (capped
+  at 20, cleaned), so a contact written past the cap by core's course form or a restore was never
+  found or erased, and an erasure rewrote the rest. It now reads the stored list as it is and
+  matches by user id only.
+- N3, fixed: with "Show grade" off and "Show percentage" on, the course total's percentage, which is
+  the hidden total, was still shown.
+- N5, fixed: the contacts editor offered editors with a suspended enrolment (the page already
+  hid them).
+- N2, kept: two uploads of the course image at the same moment can both land; core's own course
+  form has the same race.
+- N4, kept: `mod_interactivevideo`'s URL recognition is unanchored, so a foreign address carrying a
+  provider's name is accepted as that provider; the players build their frames from extracted ids,
+  so nothing reaches the page as given.
+
+The mutation sweep found one gate held by no test (SEC08a): a subsection module shown again inside
+a hidden section has a delegated section that passes `is_section_visible()`, so only the parent
+check refuses it; a test now drives that state.
+
+## 4. Open after this round
 
 - Contacts written through core's course edit form, `core_course_update_courses` or a restore skip
   the save filter; the display filter (an active participant who can manage activities) and the

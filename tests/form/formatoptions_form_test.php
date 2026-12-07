@@ -444,4 +444,44 @@ final class formatoptions_form_test extends \advanced_testcase {
         $options = course_get_format($this->course->id)->get_format_options();
         $this->assertSame('https://www.youtube.com/watch?v=abc', $options['coursevideo']);
     }
+
+    /**
+     * An editing teacher whose enrolment is suspended is no contact to save, as the page shows none.
+     *
+     * The suspended teacher still holds moodle/course:manageactivities in the course (the
+     * convenient fact); the active teacher posted beside them is kept (control).
+     */
+    public function test_a_suspended_editor_is_not_offered_as_a_contact(): void {
+        $suspended = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user(
+            $suspended->id,
+            $this->course->id,
+            'editingteacher',
+            'manual',
+            0,
+            0,
+            ENROL_USER_SUSPENDED
+        );
+        $context = \context_course::instance($this->course->id);
+        $this->assertTrue(has_capability('moodle/course:manageactivities', $context, $suspended));
+        $this->assertFalse(is_enrolled($context, $suspended, '', true));
+        $this->setUser($this->teacher);
+
+        $response = $this->submit([
+            'origin' => 'coursepage',
+            'contextid' => $context->id,
+            'id' => $this->course->id,
+            'showcoursecontacts' => 1,
+            'coursecontacts' => json_encode([
+                ['userid' => (int) $suspended->id, 'description' => 'Away'],
+                ['userid' => (int) $this->teacher->id, 'description' => 'Here'],
+            ]),
+        ]);
+
+        $this->assertTrue($response['data']['submitted']);
+        $contacts = format_mtubebs_normalize_coursecontacts(
+            course_get_format($this->course->id)->get_format_options()['coursecontacts']
+        );
+        $this->assertSame([['userid' => (int) $this->teacher->id, 'description' => 'Here']], $contacts);
+    }
 }

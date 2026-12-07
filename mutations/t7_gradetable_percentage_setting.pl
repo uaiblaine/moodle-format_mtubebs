@@ -1,2 +1,2 @@
 # The course total percentage ignores "Show percentage".
-s~if \(\$hasvalue && \$this->gradebook->showpercentage\) \{~if (\$hasvalue) {~;
+s~if \(\$hasvalue && \$showgrade && \$this->gradebook->showpercentage\) \{~if (\$hasvalue && \$showgrade) {~;

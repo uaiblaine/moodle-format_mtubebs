@@ -367,6 +367,41 @@ final class course_page_test extends \advanced_testcase {
     }
 
     /**
+     * A subsection shown inside a hidden section is not listed for a learner.
+     *
+     * Core's activity actions show a module whatever its section says, and the delegated section
+     * follows it: visible and available, so is_section_visible() passes it alone (asserted first),
+     * and only the parent section's check refuses it. The control in the same method: the
+     * editing teacher, who sees hidden sections, gets it.
+     */
+    public function test_a_subsection_shown_inside_a_hidden_section_is_not_listed(): void {
+        $generator = $this->getDataGenerator();
+        $editor = $generator->create_and_enrol($this->course, 'editingteacher');
+        course_create_sections_if_missing($this->course, [1, 2]);
+        $module = $generator->create_module('subsection', ['course' => $this->course->id, 'section' => 2]);
+        \core_courseformat\formatactions::section($this->course->id)->set_visibility(
+            get_fast_modinfo($this->course->id)->get_section_info(2),
+            false
+        );
+        \core_courseformat\formatactions::cm($this->course->id)->set_visibility((int) $module->cmid, 1);
+
+        $this->setUser($this->student);
+        $format = course_get_format($this->course->id);
+        $modinfo = get_fast_modinfo($this->course->id);
+        $cm = $modinfo->get_cm($module->cmid);
+        $delegated = $cm->get_delegated_section_info();
+        $this->assertSame(1, (int) $cm->visible);
+        $this->assertTrue($format->is_section_visible($delegated));
+        $this->assertFalse($format->is_section_visible($cm->get_section_info()));
+
+        $ids = array_map('intval', array_column($this->textarea_json($this->render_page(), 'subsections'), 'id'));
+        $this->assertNotContains((int) $delegated->id, $ids);
+
+        $ids = array_map('intval', array_column($this->textarea_json($this->render_page($editor), 'subsections'), 'id'));
+        $this->assertContains((int) $delegated->id, $ids);
+    }
+
+    /**
      * Mark a course module as being deleted, as the recycle bin's asynchronous deletion does.
      *
      * @param int $cmid
