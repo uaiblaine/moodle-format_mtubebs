@@ -39,7 +39,7 @@
              data-drag-type="move"
              tabindex="0"
              role="button"
-             title="{{#str}}movecontent, moodle, {{{fullname}}}{{/str}}">
+             title="{{#str}}movecontent, moodle, {{fullname}}{{/str}}">
             <i class="fa-solid fa-grip" aria-hidden="true"></i>
         </div>
         <div class="form-check me-2 flex-shrink-0 mb-0">
@@ -49,12 +49,12 @@
                    data-userid="{{userid}}"
                    {{#checked}}checked{{/checked}}>
             <label class="form-check-label visually-hidden" for="coursecontact-{{userid}}">
-                {{{fullname}}}
+                {{fullname}}
             </label>
         </div>
         <div class="coursecontacts-name me-2 flex-shrink-0 fw-bold text-truncate"
              title="{{fullname}}">
-            {{{fullname}}}
+            {{fullname}}
         </div>
         <input type="text"
                class="form-control form-control-sm coursecontacts-description flex-grow-1"

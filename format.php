@@ -25,6 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/filelib.php');
 require_once($CFG->libdir . '/completionlib.php');
+// For interactivevideo_get_type_from_url(): nothing else loads it on a course without an interactive video.
+require_once($CFG->dirroot . '/mod/interactivevideo/lib.php');
 
 // Retrieve course format option fields and add them to the $course object.
 $format = core_courseformat\base::instance($course);
@@ -144,25 +146,33 @@ if (!$PAGE->user_is_editing()) {
         $formatoptions['shownews'] = 0;
     }
 
-    $formatoptions['links'] = explode("\n", $formatoptions['links']);
-    // Remove empty lines.
-    $formatoptions['links'] = array_filter($formatoptions['links']);
-    // Turn links into array.
-    $formatoptions['links'] = array_map(function ($link) use ($course, $USER) {
-        $link = explode('|', $link);
-        $formattedlink = $link[2];
-        // Replace {{userid}} with current user id.
-        $formattedlink = str_replace('{{userid}}', $USER->id, $formattedlink);
-        // Replace {{courseid}} with current course id.
-        $formattedlink = str_replace('{{courseid}}', $course->id, $formattedlink);
-        return [
-            'label' => $link[0],
-            'icon' => $link[1],
-            'url' => $formattedlink,
+    // Each line is label|icon|url. The URL is printed as an href: after the placeholders are
+    // filled it must be a web address (PARAM_URL refuses javascript: and data:), or the line is
+    // dropped, as is a line without its three fields.
+    $links = [];
+    foreach (explode("\n", (string) $formatoptions['links']) as $line) {
+        $link = explode('|', trim($line));
+        if (count($link) < 3) {
+            continue;
+        }
+        // Replace {{userid}} with current user id and {{courseid}} with current course id.
+        $url = str_replace(['{{userid}}', '{{courseid}}'], [(int) $USER->id, (int) $course->id], trim($link[2]));
+        $url = clean_param($url, PARAM_URL);
+        if ($url === '') {
+            continue;
+        }
+        $links[] = [
+            // Plain text: the template prints it in a title, an aria-label and a span through double stashes.
+            'label' => format_string($link[0], true, ['context' => $context, 'escape' => false]),
+            'icon' => trim($link[1]),
+            'url' => $url,
         ];
-    }, $formatoptions['links']);
+    }
+    $formatoptions['links'] = $links;
 
     $course->coursetitle = format_string($course->fullname, true, ['context' => $context]);
+    // The title's plain spelling, for the alt and title attributes (double stashes).
+    $course->coursetitleattr = \format_mtubebs\local\plain_text::from_formatted($course->coursetitle);
 
     if (empty($formatoptions['showgradenav']) || !$canusesidenav) {
         $formatoptions['showgradenav'] = 0;
@@ -190,11 +200,16 @@ if (!$PAGE->user_is_editing()) {
                 if (!$user) {
                     continue;
                 }
-                if (!is_enrolled($context, $user)) {
+                // Only an active participant: a suspended or ended enrolment is no contact.
+                if (!is_enrolled($context, $user, '', true)) {
+                    continue;
+                }
+                // Only someone the editor offers ({@see format_mtubebs_get_coursecontacts_editor_rows()}): a contact
+                // written by a raw post naming a learner would show that learner to every visitor.
+                if (!has_capability('moodle/course:manageactivities', $context, $user)) {
                     continue;
                 }
                 $contactdata[] = [
-                    'email' => $user->email,
                     'name' => fullname($user),
                     'description' => $entry['description'] ?? '',
                     'profile' => $OUTPUT->user_picture($user, [
@@ -231,7 +246,7 @@ if (!$PAGE->user_is_editing()) {
     $contentwidget = new $content($format);
     $contenthtml = $renderer->render($contentwidget);
 
-    $formatoptions['sectionlabelplural'] = get_string($formatoptions['sectionlabel'] . '-plural', 'format_mtubebs');
+    $formatoptions['sectionlabelplural'] = format_mtubebs_section_label($formatoptions['sectionlabel'], true);
 
     // Get student role.
     $studentrole = get_config('core', 'gradebookroles');
@@ -248,6 +263,10 @@ if (!$PAGE->user_is_editing()) {
     } else {
         $switchroleurl = '';
     }
+
+    // The link is printed as an href: only a web address is kept (the form refuses others since,
+    // but a value stored before, or by a restore, is checked here).
+    $formatoptions['announcementlink'] = clean_param(trim((string) $formatoptions['announcementlink']), PARAM_URL);
 
     if ($formatoptions['announcementdesc'] != '') {
         if ($formatoptions['announcementshowuntil'] > 0 && $formatoptions['announcementshowuntil'] < time()) {
@@ -279,11 +298,14 @@ if (!$PAGE->user_is_editing()) {
         'isguestuser' => $isguestuser,
     ]);
 
+    // The page script reads the JSON back with jQuery's val(), which returns the textarea's text with
+    // entities decoded: escape every one, so a `&quot;` format_string() kept stays itself. Not s(),
+    // which leaves numeric entities (`&#39;`) to be decoded.
     echo '<div style="display:none" aria-hidden="true">'
         . '<textarea id="formatoptions" aria-hidden="true" aria-label="' . s(get_string('formatoptions', 'format_mtubebs')) . '">'
-        . json_encode($formatoptions) . '</textarea>'
+        . htmlspecialchars(json_encode($formatoptions), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</textarea>'
         . '<textarea id="subsections" aria-hidden="true" aria-label="' . s(get_string('subsections', 'format_mtubebs')) . '">'
-        . json_encode($subsections) . '</textarea>'
+        . htmlspecialchars(json_encode($subsections), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</textarea>'
         . '</div>';
 
     // The section to reopen for a returning learner, already validated against what

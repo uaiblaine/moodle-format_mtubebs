@@ -59,14 +59,25 @@ class activity_links {
     /**
      * Competencies linked to course modules, keyed by cmid.
      *
+     * Only for a viewer who may see the course's competencies, the capabilities core's course
+     * competencies page asks ({@see \core_competency\api::list_course_module_competencies_in_course_module()}).
+     *
      * @param int[] $cmids
-     * @param \context $context Context the names are formatted in.
+     * @param \context $context The course context: the names are formatted in it and the viewer's access read there.
      * @return array<int, array<int, array{id: int, name: string}>>
      */
     public static function competencies(array $cmids, \context $context): array {
         global $DB;
 
         if (!$cmids || !class_exists(\core_competency\api::class) || !\core_competency\api::is_enabled()) {
+            return [];
+        }
+        if (
+            !has_any_capability(
+                ['moodle/competency:coursecompetencyview', 'moodle/competency:coursecompetencymanage'],
+                $context
+            )
+        ) {
             return [];
         }
 

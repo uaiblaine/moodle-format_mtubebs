@@ -95,9 +95,6 @@ class get_section_html extends external_api {
             $sectioninfo = $modinfo->get_section_info($sectionnum);
             $sectionid = $sectioninfo ? (int) $sectioninfo->id : 0;
         }
-        if ($sectionid > 0) {
-            course_section_view($context, $sectionid);
-        }
 
         // Get section list.
         $sections = [];
@@ -140,6 +137,10 @@ class get_section_html extends external_api {
                 'data' => json_encode($return),
             ];
         }
+        // Logged only now that the id resolved to a section of this course the page shows; one shown
+        // restricted is logged as core's restricted section page logs it.
+        course_section_view($context, (int) $section->id, !$section->uservisible);
+
         // Remember where the learner got to. This runs on every section switch,
         // including prev/next and the browser's back button, so it needs no request of
         // its own. resume::remember() decides whether anything is stored.

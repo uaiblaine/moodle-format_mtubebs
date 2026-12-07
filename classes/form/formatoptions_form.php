@@ -26,24 +26,82 @@ use format_mtubebs\local\grade_report;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class formatoptions_form extends \core_form\dynamic_form {
+    /** @var array|null What this request acts on: origin, courseid and context, decided once. */
+    private ?array $target = null;
+
+    /**
+     * What this request acts on, decided from the checked context, never from a posted id.
+     *
+     * The dialogue posts its origin, a context id and a course id (amd/src/edit_form_helper.js).
+     * The course page (coursepage) saves the options of the course whose context was posted and
+     * checked; the admin settings page (settingspage) saves the site-wide default, decided on the
+     * system context whatever context it posts; the course settings page posts no origin (the
+     * word "undefined") and only gets the options back for its own form, which saves them.
+     *
+     * @return array Keys origin (coursepage, settingspage or courseedit), courseid and context.
+     * @throws \invalid_parameter_exception For an unknown origin, a context that is not a course
+     *     or a posted course id that is not the context's.
+     */
+    private function get_target(): array {
+        global $CFG;
+        if ($this->target !== null) {
+            return $this->target;
+        }
+        // Loads course_get_format() and this format's functions, which definition() reads too.
+        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+        $origin = match ((string) $this->optional_param('origin', '', PARAM_ALPHANUMEXT)) {
+            'coursepage' => 'coursepage',
+            'settingspage' => 'settingspage',
+            'courseedit', 'undefined', '' => 'courseedit',
+            default => throw new \invalid_parameter_exception('origin'),
+        };
+        if ($origin === 'settingspage') {
+            $this->target = ['origin' => $origin, 'courseid' => SITEID, 'context' => \context_system::instance()];
+            return $this->target;
+        }
+
+        $context = \context::instance_by_id((int) $this->optional_param('contextid', 0, PARAM_INT), IGNORE_MISSING);
+        if (!$context instanceof \context_course) {
+            throw new \invalid_parameter_exception('contextid');
+        }
+        $courseid = (int) $context->instanceid;
+        $postedid = $this->optional_param('id', null, PARAM_INT);
+        if ($postedid !== null && (int) $postedid !== $courseid) {
+            throw new \invalid_parameter_exception('id');
+        }
+        $this->target = ['origin' => $origin, 'courseid' => $courseid, 'context' => $context];
+        return $this->target;
+    }
+
     /**
      * Returns form context
      *
-     * If context depends on the form data, it is available in $this->_ajaxformdata or
-     * by calling $this->optional_param()
+     * The course context the client posted for a course, the system context for the site default
+     * ({@see self::get_target()}).
      *
      * @return \context
      */
     protected function get_context_for_dynamic_submission(): \context {
-        $contextid = $this->optional_param('contextid', null, PARAM_INT);
-        return \context::instance_by_id($contextid, MUST_EXIST);
+        return $this->get_target()['context'];
     }
 
     /**
      * Checks access for dynamic submission
+     *
+     * The site-wide default is the admin settings page's: moodle/site:config, as settings.php
+     * declares it under $hassiteconfig. A course's options need moodle/course:update there.
      */
     protected function check_access_for_dynamic_submission(): void {
-        require_capability('moodle/course:update', $this->get_context_for_dynamic_submission());
+        $target = $this->get_target();
+        if ($target['origin'] === 'settingspage') {
+            require_capability('moodle/site:config', $target['context']);
+        } else {
+            require_capability('moodle/course:update', $target['context']);
+            // After the capability, so the answer tells a caller nothing about another course's format.
+            if ($target['origin'] === 'coursepage' && course_get_format($target['courseid'])->get_format() !== 'mtubebs') {
+                throw new \invalid_parameter_exception('contextid');
+            }
+        }
     }
 
     /**
@@ -52,14 +110,16 @@ class formatoptions_form extends \core_form\dynamic_form {
     public function set_data_for_dynamic_submission(): void {
         global $CFG;
         require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
+        $target = $this->get_target();
         $data = new \stdClass();
-        $data->id = $this->optional_param('id', 1, PARAM_INT);
-        $data->contextid = $this->optional_param('contextid', null, PARAM_INT);
+        $data->id = $target['courseid'];
+        $data->contextid = $target['context']->id;
         $formatoptions = \format_mtubebs_get_default_options();
-        if ($this->optional_param('import', 0, PARAM_INT) == 1) {
+        if ($this->optional_param('import', 0, PARAM_INT) == 1 || $target['origin'] === 'settingspage') {
+            // The site default is edited from the settings page's own field, which the client posts.
             $existingoptions = null;
         } else {
-            $existingoptions = \course_get_format($data->id)->get_format_options();
+            $existingoptions = \course_get_format($target['courseid'])->get_format_options();
         }
         $boolfields = $formatoptions['boolean'];
         $intfields = $formatoptions['int'];
@@ -82,7 +142,7 @@ class formatoptions_form extends \core_form\dynamic_form {
                 ? $existingoptions[$field] : $this->optional_param($field, $default, PARAM_RAW);
         }
 
-        $data->origin = $this->optional_param('origin', 'coursepage', PARAM_TEXT);
+        $data->origin = $target['origin'];
 
         if (property_exists($data, 'coursecontacts')) {
             $data->coursecontacts = json_encode(format_mtubebs_normalize_coursecontacts($data->coursecontacts));
@@ -101,7 +161,7 @@ class formatoptions_form extends \core_form\dynamic_form {
      */
     public function process_dynamic_submission() {
         $fromform = $this->get_data();
-        $courseid = $fromform->id;
+        $target = $this->get_target();
 
         if (property_exists($fromform, 'coursecontacts')) {
             $decoded = json_decode($fromform->coursecontacts, true);
@@ -114,13 +174,14 @@ class formatoptions_form extends \core_form\dynamic_form {
         }
         unset($fromform->id);
         unset($fromform->contextid);
-        if ($fromform->origin == 'coursepage') {
+        $fromform->origin = $target['origin'];
+        if ($target['origin'] === 'coursepage') {
             // Update the format options.
-            $format = course_get_format($courseid);
+            $format = course_get_format($target['courseid']);
             $format->update_course_format_options([
                 'formatoptionstext' => json_encode($fromform),
             ]);
-        } else if ($fromform->origin == 'settingspage') {
+        } else if ($target['origin'] === 'settingspage') {
             // Update the format options.
             set_config('formatoptions', json_encode($fromform), 'format_mtubebs');
         }
@@ -181,7 +242,8 @@ class formatoptions_form extends \core_form\dynamic_form {
             false
         );
 
-        if ($this->optional_param('origin', null, PARAM_TEXT) != 'settingspage' && $this->optional_param('id', 1, PARAM_INT) != 1) {
+        $target = $this->get_target();
+        if ($target['origin'] !== 'settingspage' && $target['courseid'] != SITEID) {
             $mform->addElement(
                 'static',
                 'coursecontactseditor',
@@ -200,7 +262,7 @@ class formatoptions_form extends \core_form\dynamic_form {
         $mform->setDefault('coursecontactlabel', get_string('taughtby', 'format_mtubebs'));
         $mform->hideIf('coursecontactlabel', 'showcoursecontacts', 'eq', 0);
 
-        if ($this->optional_param('origin', null, PARAM_TEXT) != 'settingspage') {
+        if ($target['origin'] !== 'settingspage') {
             $mform->addElement('text', 'coursevideo', '<b>' . get_string('coursevideo', 'format_mtubebs') . '</b>');
             $mform->setType('coursevideo', PARAM_TEXT);
             $mform->hideIf('coursevideo', 'showcourseimage', 'eq', 0);
@@ -231,24 +293,9 @@ class formatoptions_form extends \core_form\dynamic_form {
         };
         $group[] = $mform->createElement('html', '<div class="w-100 mt-3"></div>');
         $group[] = $mform->createElement('html', '<b class="w-25">' . get_string('sectionlabel', 'format_mtubebs') . '</b>');
-        $sectionlabelkeys = [
-            'section',
-            'part',
-            'unit',
-            'module',
-            'season',
-            'topic',
-            'week',
-            'session',
-            'course',
-            'category',
-            'chapter',
-            'stage',
-            'step',
-        ];
         $sectionlabels = [];
-        foreach ($sectionlabelkeys as $key) {
-            $sectionlabels[$key] = get_string($key, 'format_mtubebs');
+        foreach (format_mtubebs_section_label_keys() as $key) {
+            $sectionlabels[$key] = format_mtubebs_section_label($key);
         }
         // Sort the sectionlabels alphabetically.
         asort($sectionlabels);
@@ -404,9 +451,10 @@ class formatoptions_form extends \core_form\dynamic_form {
         $mform = $this->_form;
         parent::definition_after_data();
 
+        $target = $this->get_target();
         if (
-            $this->optional_param('origin', null, PARAM_TEXT) == 'settingspage'
-            || $this->optional_param('id', 1, PARAM_INT) == 1
+            $target['origin'] === 'settingspage'
+            || $target['courseid'] == SITEID
             || !$mform->elementExists('coursecontactseditor')
         ) {
             return;
@@ -441,13 +489,19 @@ class formatoptions_form extends \core_form\dynamic_form {
             $decoded = json_decode($data['coursecontacts'], true);
             $contacts = format_mtubebs_normalize_coursecontacts($decoded);
         }
+        $target = $this->get_target();
         if (
             $data['showcoursecontacts'] == 1
-            && empty($contacts) && $data['origin'] != 'settingspage' && $data['id'] != 1
+            && empty($contacts) && $target['origin'] !== 'settingspage' && $target['courseid'] != SITEID
         ) {
             $message = get_string('youmustselectacontactoruncheck', 'format_mtubebs');
             $errors['coursecontacts'] = $message;
             $errors['coursecontactseditor'] = $message;
+        }
+        // The client-side rule never runs for a post made without the browser, and the link is printed as an href.
+        $link = trim((string) ($data['announcementlink'] ?? ''));
+        if ($link !== '' && clean_param($link, PARAM_URL) !== $link) {
+            $errors['announcementlink'] = get_string('invalidurl', 'format_mtubebs');
         }
 
         return $errors;
@@ -459,10 +513,11 @@ class formatoptions_form extends \core_form\dynamic_form {
      * @return \moodle_url
      */
     protected function get_page_url_for_dynamic_submission(): \moodle_url {
-        return new \moodle_url('/course/edit.php', [
-            'id' => $this->optional_param('id', null, PARAM_INT),
-            "contextid" => $this->optional_param("contextid", null, PARAM_INT),
-        ]);
+        $target = $this->get_target();
+        if ($target['origin'] === 'settingspage') {
+            return new \moodle_url('/admin/settings.php', ['section' => 'format_mtubebs']);
+        }
+        return new \moodle_url('/course/edit.php', ['id' => $target['courseid']]);
     }
 
     /**

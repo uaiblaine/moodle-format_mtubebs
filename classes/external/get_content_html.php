@@ -57,6 +57,8 @@ class get_content_html extends external_api {
         self::validate_context($context);
 
         require_once($CFG->dirroot . '/course/format/lib.php');
+        // For format_mtubebs_set_ajax_page_url(): course_get_format() loads only the course's own format.
+        require_once($CFG->dirroot . '/course/format/mtubebs/lib.php');
 
         $PAGE->set_context($context);
         $format = course_get_format($courseid);
