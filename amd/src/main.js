@@ -191,25 +191,30 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
 
     UI.init(nodes);
 
-    if (formatoptions.showsearch == 1) {
-        const {searchmodal} = await import('format_mtubebs/features/search');
-        searchmodal();
-    }
+    // The features need none of the section's request and it needs none of them: load them beside it.
+    // The imports are awaited at the end of init(), and before the deep link that may open one of them.
+    const loadFeatures = async() => {
+        if (formatoptions.showsearch == 1) {
+            const {searchmodal} = await import('format_mtubebs/features/search');
+            searchmodal();
+        }
 
-    if (formatoptions.showtimeline == 1) {
-        const timelinemodal = await import('format_mtubebs/features/timeline');
-        timelinemodal.init();
-    }
+        if (formatoptions.showtimeline == 1) {
+            const timelinemodal = await import('format_mtubebs/features/timeline');
+            timelinemodal.init();
+        }
 
-    if (formatoptions.showcompletion == 1 && !canedit) {
-        const completionmodal = await import('format_mtubebs/features/completion');
-        completionmodal.init();
-    }
+        if (formatoptions.showcompletion == 1 && !canedit) {
+            const completionmodal = await import('format_mtubebs/features/completion');
+            completionmodal.init();
+        }
 
-    if (formatoptions.showgradenav == 1 && !canedit) {
-        const gradenavmodal = await import('format_mtubebs/features/grade');
-        gradenavmodal.init();
-    }
+        if (formatoptions.showgradenav == 1 && !canedit) {
+            const gradenavmodal = await import('format_mtubebs/features/grade');
+            gradenavmodal.init();
+        }
+    };
+    const featuresReady = loadFeatures();
 
     // This is where we switch the section.
     // window.MTubeBs.updatesection == true indicates that the section has been updated after changes (e.g. completion).
@@ -270,6 +275,7 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
         // Run after the section is in place. initialLaunchParams survives the section URL rewrite.
         if (!launchConsumed) {
             launchConsumed = true;
+            await featuresReady;
             await UI.delay(500);
             await ModalLauncher.processLaunchFromUrl({
                 courseid,
@@ -325,4 +331,6 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
         $('li.activity a.text-decoration-none').removeClass('text-decoration-none');
         showInitialSection(resumesectionid);
     });
+
+    await featuresReady;
 };

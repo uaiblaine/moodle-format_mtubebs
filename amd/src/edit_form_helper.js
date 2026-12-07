@@ -28,6 +28,7 @@ import Modal from 'core/modal';
 import ModalEvents from 'core/modal_events';
 import SortableList from 'core/sortable_list';
 import {add as addToast} from 'core/toast';
+import {Tooltip} from 'bootstrap';
 import {animateModal, elems} from './ui';
 import IconPicker from './features/iconpicker-modal';
 import {emptyModalHeader} from 'format_mtubebs/features/modal_fullscreen';
@@ -160,7 +161,13 @@ export const init = async() => {
 
         // Created on hover, so a tooltip disposed on click comes back on the next hover.
         const header = root.find('.modal-header');
-        header.tooltip({selector: '[data-bs-toggle="tooltip"]', trigger: 'hover', placement: 'top'});
+        // Bootstrap 5 has no delegated tooltips, so the instance is made on the first hover of each button.
+        header[0].addEventListener('mouseover', (event) => {
+            const trigger = event.target.closest?.('[data-bs-toggle="tooltip"]');
+            if (trigger && !Tooltip.getInstance(trigger)) {
+                Tooltip.getOrCreateInstance(trigger, {trigger: 'hover', placement: 'top'}).show();
+            }
+        });
 
         // The core/modal module shows a spinner for ModalForm because it hands setBody a pending
         // promise. DynamicForm renders into a container we own, and its load() leaves that
@@ -308,11 +315,9 @@ export const init = async() => {
 
         root.on(ModalEvents.hidden, function() {
             elems.pageprogress.hide();
-            try {
-                header.tooltip('dispose');
-            } catch (e) {
-                // No tooltip to dispose.
-            }
+            header.find('[data-bs-toggle="tooltip"]').each(function() {
+                Tooltip.getInstance(this)?.dispose();
+            });
             $('.tooltip').remove();
             root.off('.coursecontacts');
             modal.destroy();

@@ -30,6 +30,8 @@ import {notifyFilterContentUpdated as notifyFilter} from 'core_filters/events';
 import {notifyError} from 'format_mtubebs/error_toast';
 import {dispatchEvent} from 'core/event_dispatcher';
 import Templates from 'core/templates';
+import {Popover, Tooltip} from 'bootstrap';
+import {getCurrentCourseEditor} from 'core_courseformat/courseeditor';
 import Route from './route';
 import {collectSecondaryNavLinks, renderSecondaryNavDropdown} from './secondary_nav';
 
@@ -72,10 +74,52 @@ const activateTooltips = (target) => {
     target.find(TOOLTIP_TRIGGER_SELECTOR).each(function() {
         disposeTooltip($(this));
     });
-    target.find(TOOLTIP_TRIGGER_SELECTOR).tooltip({
-        trigger: 'hover',
-        placement: 'top',
-        html: true,
+    target.find(TOOLTIP_TRIGGER_SELECTOR).each(function() {
+        Tooltip.getOrCreateInstance(this, {
+            trigger: 'hover',
+            placement: 'top',
+            html: true,
+        });
+    });
+};
+
+/**
+ * Dispose the Bootstrap tooltips and popovers inside content about to be replaced.
+ *
+ * Bootstrap keeps every instance in a map keyed by its element until dispose(), so content dropped
+ * with .html() or .empty() stays reachable through it. An initialised tooltip carries
+ * data-bs-original-title, not title. {@see releaseCourseContent} drops the course editor's side.
+ *
+ * @param {JQuery} $container The elements whose descendants are about to be replaced.
+ */
+const disposeBootstrapIn = ($container) => {
+    $container.find('[data-bs-toggle], [data-bs-original-title], [title]').each(function() {
+        Tooltip.getInstance(this)?.dispose();
+        Popover.getInstance(this)?.dispose();
+    });
+    document.querySelectorAll('body > .tooltip, body > .popover').forEach((tip) => {
+        tip.remove();
+    });
+};
+
+/**
+ * Unregister what core's course content component left from the previous render.
+ *
+ * Every render calls core_courseformat/local/content init on #page again, and core unregisters a
+ * component only when asked: each render left a content root and the section and activity components
+ * it had made on elements since replaced, all reachable from the course editor with their watchers.
+ * Called before the new root is made, this drops every earlier root on the page and every component
+ * whose element has left the document. Components on elements still in the page stay registered.
+ *
+ * @param {HTMLElement|null} page The element the content root is made on.
+ */
+const releaseCourseContent = (page) => {
+    // The course editor keeps its registered components in a Set (core/local/reactive/reactive).
+    [...getCurrentCourseEditor().components].forEach((component) => {
+        const oldroot = component.name === 'course_format' && component.element === page;
+        if (oldroot || (component.element && !component.element.isConnected)) {
+            component.unregister();
+        }
     });
 };
 
@@ -90,15 +134,15 @@ export const disposeTooltip = ($element) => {
     }
 
     $element.each(function() {
-        if (!this.hasAttribute('data-bs-original-title')) {
-            // Never had a tooltip.
-            return;
-        }
         try {
-            // The path of the Tooltip class differs between Moodle versions, the jQuery plugin does not.
+            const instance = Tooltip.getInstance(this);
+            if (!instance) {
+                // Never had a tooltip.
+                return;
+            }
             // Do not call hide() before dispose — hide queues an async callback that reads
             // _activeTrigger after dispose() has already set it to null.
-            $(this).tooltip('dispose');
+            instance.dispose();
         } catch (e) {
             // No tooltip to dispose.
         }
@@ -210,7 +254,7 @@ const init = async(nodes) => {
     elems.contentwrapper.detach().prependTo(nodes[0]);
 
     const secondaryLinks = collectSecondaryNavLinks($(nodes[1]));
-    $('#secondarymenu-side ul').html(renderSecondaryNavDropdown(secondaryLinks));
+    $('#secondarymenu-side ul').empty().append(renderSecondaryNavDropdown(secondaryLinks));
     $(nodes[1]).hide();
 
     // Move .drawer-toggles to before #topofscroll.
@@ -299,8 +343,10 @@ const init = async(nodes) => {
     if (formatoptions.showlabels == 0) {
         setTimeout(() => {
             try {
-                elems.sidebarwrapper.find('.btn-icon').tooltip({
-                    placement: 'right',
+                elems.sidebarwrapper.find('.btn-icon').each(function() {
+                    Tooltip.getOrCreateInstance(this, {
+                        placement: 'right',
+                    });
                 });
             } catch (e) {
                 // Do nothing.
@@ -554,9 +600,11 @@ const renderSectionNav = async(sectionid) => {
         const $menu = dropdownNavRoot.find('ul.section-menu-dropdown');
         const $newMenu = $rendered.find('ul.section-menu-dropdown');
         if ($menu.length && $newMenu.length) {
+            disposeBootstrapIn($menu);
             $menu.html($newMenu.html());
         }
     } else {
+        disposeBootstrapIn(elems.header);
         elems.header.html(sectionmenu);
     }
 
@@ -657,6 +705,7 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
 
     elems.sectioncontent.animate({opacity: 0}, window.MTubeBs.updatesection ? 0 : 300, function() {
         // Section header.
+        disposeBootstrapIn($('.sectionheader-card').add(this));
         $('.sectionheader-card').remove();
         elems.sectioncontent.before(content.sectionhead);
 
@@ -685,6 +734,7 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
 
     require(['core_courseformat/local/content', 'core/showmore', 'format_mtubebs/manual_completion_toggle'],
         function(component, showmore, toggle) {
+            releaseCourseContent(document.querySelector('#page'));
             component.init('#page', {}, null);
             showmore.init();
             toggle.init();
