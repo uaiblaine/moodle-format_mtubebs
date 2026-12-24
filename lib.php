@@ -191,10 +191,9 @@ class format_mtubebs extends format_topics {
      * @return string The name for the highlighted section based on the given course format.
      */
     public function get_section_highlighted_name(): string {
-        if ($currentlabel = $this->get_format_options()['currentsectionlabel']) {
-            return format_string($currentlabel);
-        }
-        return get_string('current', 'format_mtubebs');
+        // Core prints it through a double stash.
+        $options = format_mtubebs_format_labels($this->get_format_options(), $this->get_context());
+        return $options['currentsectionlabel'] ?: get_string('current', 'format_mtubebs');
     }
 
     /**
@@ -445,19 +444,12 @@ class format_mtubebs extends format_topics {
             }
         }
 
-        $context = context_course::instance($this->get_course()->id);
-        $formatoptions = ['context' => $context];
-
-        if (isset($options['coursecontactlabel'])) {
-            $options['coursecontactlabel'] = format_string($options['coursecontactlabel'], true, $formatoptions);
-        }
         // The links stay as stored (label|icon|url lines): format.php cleans each part for where it is printed.
+        // So do the two labels, which the settings dialogue shows and saves again: format_mtubebs_format_labels()
+        // formats them where they are printed.
         // A section label outside the vocabulary would reach get_string() in the page script.
         if (!in_array($options['sectionlabel'] ?? '', format_mtubebs_section_label_keys(), true)) {
             $options['sectionlabel'] = 'section';
-        }
-        if (isset($options['currentsectionlabel'])) {
-            $options['currentsectionlabel'] = format_string($options['currentsectionlabel'], true, $formatoptions);
         }
         if (isset($options['coursecontacts'])) {
             $options['coursecontacts'] = format_mtubebs_normalize_coursecontacts($options['coursecontacts']);
@@ -477,6 +469,8 @@ class format_mtubebs extends format_topics {
      */
     public function get_config_for_external() {
         $options = format_mtubebs_expire_announcement($this->get_format_options(), time());
+        // A client of the service prints the label as HTML, unlike this plugin's templates.
+        $options = format_mtubebs_format_labels($options, $this->get_context(), true);
         return array_intersect_key($options, array_flip(format_mtubebs_viewer_option_keys()));
     }
 }
@@ -617,6 +611,48 @@ function format_mtubebs_viewer_option_keys(): array {
         'showcompletion',
         'announcementdesc',
     ];
+}
+
+/**
+ * Format the labels an editor writes in the options, for printing.
+ *
+ * {@see format_mtubebs::get_format_options()} returns them as stored.
+ *
+ * @param array $options Format options.
+ * @param context $context The course context.
+ * @param bool $escape True for a sink that prints HTML as it is, false for a template's double stash.
+ * @return array The options with both labels formatted.
+ */
+function format_mtubebs_format_labels(array $options, context $context, bool $escape = false): array {
+    foreach (['coursecontactlabel', 'currentsectionlabel'] as $key) {
+        $options[$key] = format_string((string) ($options[$key] ?? ''), true, ['context' => $context, 'escape' => $escape]);
+    }
+    return $options;
+}
+
+/**
+ * Whether the course page lists a section for the viewer.
+ *
+ * A subsection can be shown inside a hidden section, and core's rule passes it alone: it is listed only when
+ * the section its module is in is, and not while the module is being deleted.
+ *
+ * @param \core_courseformat\base $format The course format.
+ * @param section_info $section The section.
+ * @return bool
+ */
+function format_mtubebs_is_section_listed(\core_courseformat\base $format, section_info $section): bool {
+    if (!$format->is_section_visible($section)) {
+        return false;
+    }
+    if ($section->component !== 'mod_subsection') {
+        return true;
+    }
+    $cm = get_fast_modinfo($format->get_courseid())->get_instances_of('subsection')[$section->itemid] ?? null;
+    if (!$cm) {
+        // No module to ask: what core's rule says of an orphan section, seen by editors only.
+        return true;
+    }
+    return !$cm->deletioninprogress && $format->is_section_visible($cm->get_section_info());
 }
 
 /**

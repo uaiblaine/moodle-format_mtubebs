@@ -36,11 +36,13 @@ Example context (json):
         </button>
         {{/caneditimage}}
         {{#course.video}}
-        <div class="video-wrapper"
-             data-type="{{course.videotype}}"
-             data-url="{{course.video}}">
+        <button type="button"
+                class="video-wrapper border-0 p-0"
+                aria-label="{{#str}}playcoursevideo, format_mtubebs{{/str}}"
+                data-type="{{course.videotype}}"
+                data-url="{{course.video}}">
             <i class="fa fa-play" aria-hidden="true"></i>
-        </div>
+        </button>
     {{/course.video}}
 </div>
 </div>

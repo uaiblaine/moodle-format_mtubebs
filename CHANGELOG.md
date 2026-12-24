@@ -34,6 +34,28 @@ named `<upstream release>+uai.<N>`.
 
 ### Fixed
 
+Found by the audit of December 2026 (version 2026122400).
+
+- Deadlines panel: events were grouped by the UTC date, so west of UTC every heading showed the day before
+  and one local day could be split in two. They are grouped by the day in the user's time zone.
+- Grade panel: in a course with visible groups, a learner in no group got "not a member of this group"
+  instead of their own report. The active group now limits only who views the grades of others, as in core.
+- An activity completed automatically was still named "To do". The button names the activity and its state,
+  and the icon of a tracked activity is no longer half transparent.
+- Opening and saving the format settings replaced the contacts label and the highlighted section's label by
+  their formatted text: a multilang label lost its other languages, and `&` was stored as `&amp;` and shown
+  escaped twice. Both are now stored as written and formatted where they are printed. A label already stored
+  as `&amp;` stays until it is edited.
+- A slower answer for a section chosen earlier no longer replaces the section chosen last, and a refresh
+  during a change of section does not bring the previous one back.
+- The section menu shows a section as completed, or no longer, as soon as an activity is ticked.
+- The refresh button works after a first load that failed.
+- A subsection shown inside a hidden section is neither listed nor opened by the section service, as on the
+  course page.
+- Keyboard and screen reader: the course video and the section name of a search result are buttons; the icon
+  buttons of the deadlines, search and completion panels and the filters of the search have names; the
+  course menu, info and "More" buttons say whether they are open; hidden and restricted sections say so.
+
 Found by the audit of 2026-12-07 (`docs/AUDIT-2026-12-07.md`).
 
 - Format options dialogue: the course and the origin came from the request, so a teacher of one

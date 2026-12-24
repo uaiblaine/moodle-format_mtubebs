@@ -53,7 +53,8 @@ const loadTimelineStrings = async() => {
     if (timelineStrings) {
         return timelineStrings;
     }
-    const strs = ['all', 'upcoming', 'overdue', 'deadline', 'refresh', 'youhavenoevents'];
+    const strs = ['all', 'upcoming', 'overdue', 'deadline', 'refresh', 'youhavenoevents',
+        'filter', 'close'];
     const stringValues = await Promise.all(strs.map(args => getString(args, 'format_mtubebs')));
     timelineStrings = {};
     strs.forEach((name, i) => {
@@ -107,7 +108,8 @@ const renderTimelineContent = async(root, strings, data) => {
     let overduedata = [];
     let duedata = [];
     data.events = data.events.map(x => {
-        x.duedate = new Date(x.timesort * 1000).toISOString().split('T')[0];
+        // The start of the event's day in the user's time zone, as core computes it.
+        x.duedate = x.timeusermidnight;
         return x;
     });
     let overdueevents = data.events.filter(x => x.overdue === true);
@@ -117,7 +119,7 @@ const renderTimelineContent = async(root, strings, data) => {
         let events = overdueevents.filter(x => x.duedate === duedate);
         overduedata.push({
             events: events,
-            dayTimestamp: new Date(duedate).getTime() / 1000,
+            dayTimestamp: duedate,
         });
     });
 
@@ -128,7 +130,7 @@ const renderTimelineContent = async(root, strings, data) => {
         let events = dueevents.filter(x => x.duedate === duedate);
         duedata.push({
             events: events,
-            dayTimestamp: new Date(duedate).getTime() / 1000,
+            dayTimestamp: duedate,
         });
     });
 
@@ -183,8 +185,9 @@ const ensureTimelineModal = async(strings) => {
                             <h5 class="mb-0 flex-grow-1">${strings.deadline}</h5>
                             <div class="dropdown" id="timeline-dropdown">
                                 <button class="btn-icon icons-collapse-expand btn ms-2" type="button"
-                                 data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="fa fa-filter"></i>
+                                 data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                                 aria-label="${strings.filter}">
+                                <i class="fa fa-filter" aria-hidden="true"></i>
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
                                 <li><a class="dropdown-item px-2" href="#" data-type="all">
@@ -200,9 +203,10 @@ const ensureTimelineModal = async(strings) => {
                         type="button" data-refresh="timeline-toggle"
                          data-action="hide"
                          aria-label="${strings.refresh}">
-                         <i class="fa fa-refresh"></i></button>
-                        <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide">
-                        <i class="fa fa-times"></i></button>
+                         <i class="fa fa-refresh" aria-hidden="true"></i></button>
+                        <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide"
+                         aria-label="${strings.close}">
+                        <i class="fa fa-times" aria-hidden="true"></i></button>
                     </div>`);
 
     timelineroot.on(ModalEvents.shown, function() {

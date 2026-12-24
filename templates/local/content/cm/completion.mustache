@@ -29,6 +29,7 @@
             "buttoncontent": "To do",
             "dialogcontent": "You must view this activity to complete it.",
             "buttonclasses": "btn btn-sm btn-outline-secondary dropdown-toggle",
+            "buttonlabel": "To do: Course announcements",
             "classes": "completion-dropdown"
         },
         "isautomatic": true,
@@ -50,14 +51,14 @@
         {{! Completion dropdown dialog }}
         {{#completiondialog}}
             <button
-                class="btn p-0 btn-sm {{buttonclasses}} bg-transparent border-0 opacity-50"
+                class="btn p-0 btn-sm {{buttonclasses}} bg-transparent border-0"
                 type="button"
                 data-bs-container="body"
                 data-bs-toggle="popover"
                 data-bs-placement="top"
                 data-bs-html="true"
                 tabindex="0"
-                aria-label="{{#str}}todo,completion{{/str}}"
+                aria-label="{{buttonlabel}}"
                 data-bs-content="{{completioncontent}}"
                 data-bs-trigger="focus">
                 {{{buttoncontent}}}

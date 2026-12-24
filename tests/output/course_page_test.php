@@ -452,14 +452,14 @@ final class course_page_test extends \advanced_testcase {
         $this->assertSame('yt', interactivevideo_get_type_from_url('javascript://www.youtube.com/%0Aalert(1)'));
 
         $xpath = $this->render_page();
-        $this->assertCount(0, $xpath->query('//div[contains(@class, "video-wrapper")]'));
+        $this->assertCount(0, $xpath->query('//button[contains(@class, "video-wrapper")]'));
 
         $this->set_options(['showcourseimage' => 1, 'coursevideo' => 'https://www.youtube.com/watch?v=abc']);
 
         $xpath = $this->render_page();
         $this->assertContains(
             'https://www.youtube.com/watch?v=abc',
-            $this->attributes($xpath, '//div[contains(@class, "video-wrapper")]', 'data-url')
+            $this->attributes($xpath, '//button[contains(@class, "video-wrapper")]', 'data-url')
         );
     }
 
@@ -479,13 +479,13 @@ final class course_page_test extends \advanced_testcase {
         foreach ($refused as $value) {
             $this->assertSame('yt', interactivevideo_get_type_from_url($value));
             $this->set_options(['showcourseimage' => 1, 'coursevideo' => $value]);
-            $this->assertCount(0, $this->render_page()->query('//div[contains(@class, "video-wrapper")]'), $value);
+            $this->assertCount(0, $this->render_page()->query('//button[contains(@class, "video-wrapper")]'), $value);
         }
 
         $this->set_options(['showcourseimage' => 1, 'coursevideo' => 'https://www.youtube.com/watch?v=x']);
         $this->assertContains(
             'https://www.youtube.com/watch?v=x',
-            $this->attributes($this->render_page(), '//div[contains(@class, "video-wrapper")]', 'data-url')
+            $this->attributes($this->render_page(), '//button[contains(@class, "video-wrapper")]', 'data-url')
         );
     }
 
@@ -508,5 +508,61 @@ final class course_page_test extends \advanced_testcase {
         $this->assertSame(['fa fa-book'], $classes);
         $hrefs = $this->attributes($xpath, '//aside[@id="sidebar-wrapper"]//a[@target="_blank"]', 'href');
         $this->assertContains('https://example.com/bad', $hrefs);
+    }
+
+    /**
+     * The course video opens from a button with a name, in both places of the course information.
+     */
+    public function test_the_course_video_opens_from_a_named_button(): void {
+        $this->set_options(['showcourseimage' => 1, 'coursevideo' => 'https://www.youtube.com/watch?v=x']);
+
+        $xpath = $this->render_page();
+
+        $triggers = $xpath->query('//*[contains(concat(" ", @class, " "), " video-wrapper ")]');
+        $this->assertGreaterThan(0, $triggers->length);
+        foreach ($triggers as $trigger) {
+            $this->assertSame('button', $trigger->nodeName);
+            $this->assertSame('Play the course intro video', $trigger->getAttribute('aria-label'));
+        }
+    }
+
+    /**
+     * A section that is hidden, or restricted, says so in the section menu.
+     */
+    public function test_the_section_menu_names_hidden_and_restricted_sections(): void {
+        global $OUTPUT;
+        $section = ['id' => 1, 'section' => 1, 'name' => 'One', 'visible' => true, 'restricted' => false];
+        $hiddentexts = function (array $changes) use ($OUTPUT, $section): array {
+            $html = $OUTPUT->render_from_template('format_mtubebs/sectionmenu-dropdown', [
+                'sections' => [$changes + $section],
+                'options' => [],
+            ]);
+            preg_match('~data-section="1">(.*?)</button>~s', $html, $button);
+            preg_match_all('~<span class="visually-hidden">([^<]*)</span>~', $button[1], $texts);
+            return $texts[1];
+        };
+
+        $this->assertSame([], $hiddentexts([]));
+        $this->assertSame(['Hidden from students'], $hiddentexts(['visible' => false]));
+        $this->assertSame(['Restricted'], $hiddentexts(['restricted' => true]));
+    }
+
+    /**
+     * The contacts label reaches the page escaped once.
+     */
+    public function test_the_contacts_label_is_escaped_once(): void {
+        $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $this->set_options([
+            'showcoursecontacts' => 1,
+            'coursecontactlabel' => 'Tutors & mentors',
+            'currentsectionlabel' => 'Now & here',
+            'coursecontacts' => [['userid' => (int) $teacher->id, 'description' => '']],
+        ]);
+
+        $xpath = $this->render_page();
+
+        $this->assertGreaterThan(0, $xpath->query('//span[normalize-space()="Tutors & mentors"]')->length);
+        // The section menu's template prints this one, through a double stash, from the page's options.
+        $this->assertSame('Now & here', $this->textarea_json($xpath, 'formatoptions')['currentsectionlabel']);
     }
 }

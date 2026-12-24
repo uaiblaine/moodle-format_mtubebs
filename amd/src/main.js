@@ -236,10 +236,11 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
         const section = $(this).attr('data-section');
         const sectionid = $(this).attr('data-sectionid');
 
-        UI.renderSectionContent({section, sectionid});
+        const shown = UI.renderSectionContent({section, sectionid});
 
-        $(document).off('section:changed.' + sectionid);
-        $(document).one('section:changed.' + sectionid, async function() {
+        // One namespace for every switch: a section whose answer was dropped must leave no address behind.
+        $(document).off('section:changed.mtubebsswitch');
+        $(document).one('section:changed.mtubebsswitch', async function() {
             // Take care of the history.
             const url = new URL(M.cfg.wwwroot + '/course/view.php?id=' + courseid);
             let doctitle = await getString('course') + ': ' + coursename;
@@ -251,6 +252,10 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
             Route.updateBrowser(doctitle, url.toString(), true);
             elems.pageprogress.hide();
         });
+        if (!await shown) {
+            // It failed: the next section drawn is not this one.
+            $(document).off('section:changed.mtubebsswitch');
+        }
     });
 
     $(document).on('section:change', function(e) {
@@ -299,6 +304,9 @@ export const init = async(courseid, coursename, canedit, nodes, resumesectionid 
         // If the activity has availability, refresh the content.
         if (e.detail.hasAvailability == 1) {
             UI.renderSectionContent(window.MTubeBs.activesection, true);
+        } else {
+            // The section may be complete now, or no longer.
+            UI.refreshSectionList();
         }
 
         // The same activity can have more than one toggle on the page: keep the

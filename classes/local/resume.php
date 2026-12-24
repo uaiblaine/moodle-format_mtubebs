@@ -40,9 +40,8 @@ class resume {
     /**
      * Whether this course asks for its sections to be resumable.
      *
-     * Memoised because get_format_options() decodes the options blob and formats
-     * strings out of it on every call, and both entry points here run on requests
-     * that have already asked for it.
+     * Memoised because get_format_options() decodes the options blob on every call, and
+     * both entry points here run on requests that have already asked for it.
      *
      * @param int $courseid Course id.
      * @return bool

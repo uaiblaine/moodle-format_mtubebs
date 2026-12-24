@@ -84,4 +84,42 @@ final class grade_report_access_test extends \advanced_testcase {
         $response = $this->call((int) $course->id, (int) $classmate->id);
         $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
     }
+
+    /**
+     * With visible groups a learner in no group reads their own report; the active group limits only who views
+     * the grades of others.
+     *
+     * The group core makes active for such a learner is the first of the course, which they are not in. The
+     * control in the same method: a teacher asking for the same learner under that group gets the notice.
+     */
+    public function test_a_learner_in_no_group_reads_their_own_report(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['format' => 'mtubebs', 'groupmode' => VISIBLEGROUPS]);
+        $group = $generator->create_group(['courseid' => $course->id]);
+        $student = $generator->create_and_enrol($course, 'student');
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $report = function (int $userid) use ($course): array {
+            $response = $this->call((int) $course->id, $userid);
+            $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
+            return $response['data'];
+        };
+        $notice = get_string('groupusernotmember', 'error');
+
+        $this->setUser($student);
+        $this->assertSame((int) $group->id, (int) groups_get_course_group($course));
+        foreach ([0, (int) $student->id] as $userid) {
+            $data = $report($userid);
+            $this->assertSame('user-report-' . $student->id, $data['reportcontainerid']);
+            $this->assertStringNotContainsString($notice, $data['html']);
+        }
+
+        $this->setUser($teacher);
+        $_GET['group'] = $group->id;
+        $this->assertSame((int) $group->id, (int) groups_get_course_group($course, true));
+        unset($_GET['group']);
+        $data = $report((int) $student->id);
+        $this->assertSame('', $data['reportcontainerid']);
+        $this->assertStringContainsString($notice, $data['html']);
+    }
 }

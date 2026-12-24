@@ -101,11 +101,8 @@ if (!$PAGE->user_is_editing()) {
     // The subsections the viewer may see, as the section list above decides it for their parents.
     $subsections = [];
     foreach ($modinfo->get_instances_of('subsection') as $subsection) {
-        if ($subsection->deletioninprogress || !$format->is_section_visible($subsection->get_section_info())) {
-            continue;
-        }
         $thissection = \mod_subsection\manager::create_from_coursemodule($subsection)->get_delegated_section_info();
-        if (!$format->is_section_visible($thissection)) {
+        if (!$thissection || !format_mtubebs_is_section_listed($format, $thissection)) {
             continue;
         }
         $subsections[] = [
@@ -287,6 +284,9 @@ if (!$PAGE->user_is_editing()) {
         $formatoptions['announcementtitle'] = $formatoptions['announcementtitle'] ?
             format_string($formatoptions['announcementtitle']) : '';
     }
+
+    // For editors too: the settings dialogue reads the stored labels on the server, not from the page.
+    $formatoptions = format_mtubebs_format_labels($formatoptions, $context);
 
     echo $OUTPUT->render_from_template('format_mtubebs/main', [
         'isroleswitched' => is_role_switched($course->id),
