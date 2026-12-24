@@ -141,6 +141,44 @@ final class course_page_test extends \advanced_testcase {
     }
 
     /**
+     * The menu at the side and the bar of a narrow screen lead to the same core pages.
+     *
+     * The editing teacher's completion report is read by course (core's page has no other parameter for
+     * it); a learner gets the address of their own completion details instead.
+     */
+    public function test_both_menus_lead_to_the_same_core_pages(): void {
+        global $CFG;
+        $editor = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $this->set_options(['showgradenav' => 1, 'showbadge' => 1, 'showcompletion' => 1]);
+        $courseid = $this->course->id;
+        $badges = "{$CFG->wwwroot}/badges/index.php?id=$courseid&type=2";
+        $expected = [
+            (int) $editor->id => [
+                "{$CFG->wwwroot}/grade/report/grader/index.php?id=$courseid",
+                $badges,
+                "{$CFG->wwwroot}/report/completion/index.php?course=$courseid",
+            ],
+            (int) $this->student->id => [
+                "{$CFG->wwwroot}/grade/report/user/index.php?id=$courseid",
+                $badges,
+                "{$CFG->wwwroot}/blocks/completionstatus/details.php?course=$courseid&user={$this->student->id}",
+            ],
+        ];
+
+        foreach ([$editor, $this->student] as $viewer) {
+            $xpath = $this->render_page($viewer);
+            foreach (['sidebar-wrapper', 'bottombar-wrapper'] as $menu) {
+                $addresses = array_merge(
+                    $this->attributes($xpath, "//*[@id='$menu']//*[@href]", 'href'),
+                    $this->attributes($xpath, "//*[@id='$menu']//*[@data-url]", 'data-url')
+                );
+                $core = preg_grep('~/(?:grade|badges|report|blocks)/~', $addresses);
+                $this->assertEqualsCanonicalizing($expected[(int) $viewer->id], array_values($core), $menu);
+            }
+        }
+    }
+
+    /**
      * The announcement link is printed only when it is a web address.
      *
      * A stored script URL (written before the form checked it, or by a restore) leaves the

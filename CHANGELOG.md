@@ -52,6 +52,8 @@ Found by the audit of December 2026 (version 2026122400).
 - The tooltips of the "Next" and "Previous" buttons name the sections around the one on screen: after a change
   of section they went on naming those around the first one shown.
 - The refresh button works after a first load that failed.
+- On a narrow screen, the teacher's "Progress" link opens the course's completion report; it ended in an
+  error about a missing parameter.
 - A subsection shown inside a hidden section is neither listed nor opened by the section service, as on the
   course page.
 - Keyboard and screen reader: the course video and the section name of a search result are buttons; the icon
