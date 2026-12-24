@@ -484,4 +484,28 @@ final class formatoptions_form_test extends \advanced_testcase {
         );
         $this->assertSame([['userid' => (int) $this->teacher->id, 'description' => 'Here']], $contacts);
     }
+
+    /**
+     * Opening the dialogue and saving it unchanged keeps the stored labels: it shows them as they are stored.
+     */
+    public function test_the_dialogue_shows_the_labels_as_stored(): void {
+        $labels = ['coursecontactlabel' => 'Tutors & mentors', 'currentsectionlabel' => 'Now & here'];
+        course_get_format($this->course->id)->update_course_format_options(['formatoptionstext' => json_encode($labels)]);
+        $this->setUser($this->teacher);
+        $form = new formatoptions_form(null, null, 'post', '', [], true, [
+            'contextid' => \context_course::instance($this->course->id)->id,
+            'id' => $this->course->id,
+            'origin' => 'coursepage',
+        ], false);
+        $form->set_data_for_dynamic_submission();
+        $document = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8">' . $form->render());
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($document);
+
+        foreach ($labels as $name => $stored) {
+            $this->assertSame($stored, $xpath->query('//input[@name="' . $name . '"]')->item(0)->getAttribute('value'));
+        }
+    }
 }

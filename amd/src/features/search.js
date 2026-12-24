@@ -235,16 +235,17 @@ const applyFilters = (searchroot, strings) => {
     }
 };
 
-const buildFilterField = (label, region, control) => (
+const buildFilterField = (label, region, control, controlid) => (
     `<div class="search-filter-field d-none" data-region="${region}">`
-    + `<label class="form-label small fw-bold mb-1">${escapeHtml(label)}</label>${control}</div>`
+    + `<label class="form-label small fw-bold mb-1" for="${controlid}">${escapeHtml(label)}</label>${control}</div>`
 );
 
 // Handle search.
 const searchmodal = async() => {
     let searchmodal;
     let searchroot;
-    const [search, all, activitytype, competency, outcome, tags, addtag, hint, nomatches] = await getStrings([
+    const [search, all, activitytype, competency, outcome, tags, addtag, hint, nomatches, filter,
+        close] = await getStrings([
         {key: 'search', component: 'format_mtubebs'},
         {key: 'all', component: 'moodle'},
         {key: 'coursecontentmodulefilter', component: 'format_mtubebs'},
@@ -254,8 +255,10 @@ const searchmodal = async() => {
         {key: 'searchaddtag', component: 'format_mtubebs'},
         {key: 'searchfilterhint', component: 'format_mtubebs'},
         {key: 'searchnomatches', component: 'format_mtubebs'},
+        {key: 'filter', component: 'format_mtubebs'},
+        {key: 'close', component: 'format_mtubebs'},
     ]);
-    const strings = {search, all, activitytype, competency, outcome, tags, addtag, hint, nomatches};
+    const strings = {search, all, activitytype, competency, outcome, tags, addtag, hint, nomatches, filter, close};
 
     $(document).on('click', '#search-toggle', async function(e) {
         e.preventDefault();
@@ -272,17 +275,21 @@ const searchmodal = async() => {
                 body: `<div class="search-filters border-bottom px-3 py-2 d-none">
                         <div class="search-filter-row">
                             ${buildFilterField(strings.competency, 'search-competency',
-                                '<select class="form-select" data-field="search-competency"></select>')}
+                                `<select class="form-select" data-field="search-competency"
+                                 id="mtubebs-search-competency"></select>`,
+                                'mtubebs-search-competency')}
                             ${buildFilterField(strings.outcome, 'search-outcome',
-                                '<select class="form-select" data-field="search-outcome"></select>')}
+                                `<select class="form-select" data-field="search-outcome"
+                                 id="mtubebs-search-outcome"></select>`,
+                                'mtubebs-search-outcome')}
                             ${buildFilterField(strings.tags, 'search-tags',
                                 `<div data-region="search-tag-chips" class="d-flex flex-wrap gap-1 mb-1"></div>
                                 <div class="search-tag-field">
-                                    <input type="text" class="form-control" data-field="search-tag"
+                                    <input type="text" class="form-control" data-field="search-tag" id="mtubebs-search-tag"
                                      placeholder="${escapeHtml(strings.addtag)}" autocomplete="off">
                                     <div class="list-group search-tag-suggestions d-none"
                                      data-region="search-tag-suggestions"></div>
-                                </div>`)}
+                                </div>`, 'mtubebs-search-tag')}
                         </div>
                     </div>
                     <p class="search-filter-hint text-muted text-center py-4 mb-0">${escapeHtml(strings.hint)}</p>
@@ -303,14 +310,16 @@ const searchmodal = async() => {
                             <select class="form-select d-none" data-field="search-mod" data-region="search-mod"
                              aria-label="${escapeHtml(strings.activitytype)}"></select>
                             <input type="text" class="form-control" data-field="search-query"
-                             placeholder="${escapeHtml(strings.search)}">
+                             placeholder="${escapeHtml(strings.search)}" aria-label="${escapeHtml(strings.search)}">
                         </div>
                         <button class="btn-icon icons-collapse-expand btn ms-2" type="button"
-                         data-action="toggle-search-filters" aria-expanded="true">
-                        <i class="fa fa-filter"></i>
+                         data-action="toggle-search-filters" aria-expanded="true"
+                         aria-label="${escapeHtml(strings.filter)}">
+                        <i class="fa fa-filter" aria-hidden="true"></i>
                         </button>
-                        <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide">
-                        <i class="fa fa-times"></i></button>
+                        <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide"
+                         aria-label="${escapeHtml(strings.close)}">
+                        <i class="fa fa-times" aria-hidden="true"></i></button>
                     </div>`);
 
             searchroot.on(ModalEvents.shown, function() {

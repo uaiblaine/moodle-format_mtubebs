@@ -134,4 +134,58 @@ final class format_options_test extends \advanced_testcase {
         $this->assertSame(255, \core_text::strlen($normalized[0]['description']));
         $this->assertStringStartsWith('Hours x', $normalized[0]['description']);
     }
+
+    /**
+     * The two labels an editor writes are returned as stored, and formatted once where they are printed.
+     */
+    public function test_labels_are_stored_plain_and_printed_once_escaped(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course([
+            'format' => 'mtubebs',
+            'formatoptionstext' => json_encode(['coursecontactlabel' => 'Tutors & mentors', 'currentsectionlabel' => 'Now & here']),
+        ]);
+        $PAGE->set_course($course);
+        course_set_marker($course->id, 1);
+        $format = course_get_format($course->id);
+
+        $options = $format->get_format_options();
+        $this->assertSame('Tutors & mentors', $options['coursecontactlabel']);
+        $this->assertSame('Now & here', $options['currentsectionlabel']);
+
+        // Core prints this one through a double stash; the clients of its web service print the label as HTML.
+        $this->assertSame('Now & here', $format->get_section_highlighted_name());
+        $this->assertSame('Now &amp; here', $format->get_config_for_external()['currentsectionlabel']);
+
+        $this->setUser($generator->create_and_enrol($course, 'student'));
+        $_POST['sesskey'] = sesskey();
+        $section = get_fast_modinfo($course)->get_section_info(1);
+        $response = \core_external\external_api::call_external_function('format_mtubebs_get_section_html', [
+            'courseid' => $course->id,
+            'sectionid' => $section->id,
+        ]);
+        $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
+        $head = json_decode($response['data']['data'])->sectionhead;
+        $this->assertStringContainsString('badge-current">Now &amp; here</span>', $head);
+    }
+
+    /**
+     * Both labels go through the filters of headings where they are printed, and not where they are read.
+     */
+    public function test_labels_are_filtered_where_they_are_printed(): void {
+        $this->resetAfterTest();
+        filter_set_global_state('multilang', TEXTFILTER_ON);
+        filter_set_applies_to_strings('multilang', true);
+        $label = '<span lang="en" class="multilang">Now</span><span lang="pt_br" class="multilang">Agora</span>';
+        $course = $this->getDataGenerator()->create_course([
+            'format' => 'mtubebs',
+            'formatoptionstext' => json_encode(['currentsectionlabel' => $label]),
+        ]);
+        $format = course_get_format($course->id);
+
+        $this->assertSame('Now', $format->get_section_highlighted_name());
+        $this->assertSame('Now', $format->get_config_for_external()['currentsectionlabel']);
+        $this->assertSame($label, $format->get_format_options()['currentsectionlabel']);
+    }
 }
