@@ -138,4 +138,23 @@ final class client_markup_test extends \advanced_testcase {
             $body('activateTooltips')
         );
     }
+
+    /**
+     * Removing a side link always rewrites the posted links, the only row's too, which is emptied and not removed.
+     *
+     * Setting an input's value from a script raises no event: a branch that leaves before the rewrite keeps the
+     * link in the save, and one that does not raise the icon's change keeps the removed link's icon on screen.
+     */
+    public function test_removing_a_side_link_rewrites_the_posted_links(): void {
+        $source = $this->files('amd/src', 'js')['amd/src/edit_form_helper.js'];
+        $handler = '~\$\(document\)\.on\(\'click\', \'\.remove-node\', async function\(\) \{\n(.*?)\n            \}\);~s';
+        $this->assertSame(1, preg_match($handler, $source, $match), 'The remove handler is gone.');
+
+        $this->assertStringNotContainsString('return', $match[1]);
+        $this->assertMatchesRegularExpression('~\} else \{\s*\$current\.remove\(\);\s*\}\s*updateLinks\(\);$~', $match[1]);
+        $this->assertStringContainsString(
+            '$current.find(\'input\').val(\'\').filter(\'[name="node-icon"]\').trigger(\'change\');',
+            $match[1]
+        );
+    }
 }
