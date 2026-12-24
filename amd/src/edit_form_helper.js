@@ -290,13 +290,12 @@ export const init = async() => {
             $(document).on('click', '.remove-node', async function() {
                 // Remove the current node.
                 let $current = $(this).closest('.input-group');
-                // If this is the last node, do nothing.
                 if ($current.is(':last-child') && $current.prev().length === 0) {
-                    // Clear the input.
-                    $current.find('input').val('');
-                    return;
+                    // The only row stays, emptied; the icon's change handler draws its preview again.
+                    $current.find('input').val('').filter('[name="node-icon"]').trigger('change');
+                } else {
+                    $current.remove();
                 }
-                $current.remove();
                 updateLinks();
             });
 
