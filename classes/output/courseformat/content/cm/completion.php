@@ -19,6 +19,7 @@ namespace format_mtubebs\output\courseformat\content\cm;
 use stdClass;
 use core_course\output\activity_completion;
 use core_completion\cm_completion_details;
+use format_mtubebs\local\plain_text;
 
 /**
  * Base class to render course module completion.
@@ -114,26 +115,25 @@ class completion extends \core_courseformat\output\local\content\cm\completion {
         $completioninfo->hasconditions = $completioninfo->ismanual || count($completioninfo->completiondetails) > 0;
         $dialogcontent = $output->render_from_template('core_courseformat/local/content/cm/completion_dialog', $completioninfo);
 
-        $buttoncontent = '<i class="far fa-square fa-fw fa-xl" aria-hidden="true" title="'
-            . get_string('completion', 'completion') . '"></i>';
-        $buttonclass = 'text-muted';
+        // A viewer who is not tracked, such as a teacher, has no state to name.
+        $icon = 'far fa-square';
+        $state = get_string('completion', 'completion');
+        $buttonclass = 'text-muted opacity-50';
         if ($completioninfo->istrackeduser) {
-            $buttoncontent = get_string('todo', 'completion');
-            if ($completioninfo->overallcomplete) {
-                $buttoncontent = '<i class="fa fa-square-check fa-fw fa-xl" aria-hidden="true" title="'
-                    . get_string('todo', 'completion') . '"></i>';
-                $buttonclass = 'text-success';
-            } else {
-                $buttoncontent = '<i class="far fa-square fa-fw fa-xl" aria-hidden="true" title="'
-                    . get_string('todo', 'completion') . '"></i>';
-                $buttonclass = 'text-muted';
-            }
+            $complete = !empty($completioninfo->overallcomplete);
+            $icon = $complete ? 'fa fa-square-check' : 'far fa-square';
+            $state = get_string($complete ? 'done' : 'todo', 'completion');
+            $buttonclass = $complete ? 'text-success' : 'text-muted';
         }
 
         return [
             'completioncontent' => $dialogcontent,
-            'buttoncontent' => $buttoncontent,
+            'buttoncontent' => '<i class="' . $icon . ' fa-fw fa-xl" aria-hidden="true" title="' . s($state) . '"></i>',
             'buttonclasses' => $buttonclass,
+            'buttonlabel' => get_string('completionstate', 'format_mtubebs', [
+                'state' => $state,
+                'activity' => plain_text::from_formatted($this->mod->get_formatted_name()),
+            ]),
         ];
     }
 }

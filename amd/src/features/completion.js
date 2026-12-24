@@ -35,9 +35,10 @@ export const init = async() => {
     $(document).on('click', '#completion-toggle', async function(e) {
         e.preventDefault();
         const url = $(this).attr('data-url');
-        const [completionLabel, refreshLabel] = await getStrings([
+        const [completionLabel, refreshLabel, closeLabel] = await getStrings([
             {key: 'completion', component: 'format_mtubebs'},
             {key: 'refresh', component: 'format_mtubebs'},
+            {key: 'close', component: 'format_mtubebs'},
         ]);
         const reportmodal = await ModalFactory.create({
             body: `<div class="completion-wrapper">${await Templates.render('format_mtubebs/backgroundloading')}
@@ -61,9 +62,10 @@ export const init = async() => {
                          data-refresh="completion-toggle"
                          data-action="hide"
                          aria-label="${refreshLabel}">
-                         <i class="fa fa-refresh"></i></button>
-                        <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide">
-                        <i class="fa fa-times"></i></button>
+                         <i class="fa fa-refresh" aria-hidden="true"></i></button>
+                        <button class="btn-icon icons-collapse-expand btn ms-2 p-0" type="button" data-action="hide"
+                         aria-label="${closeLabel}">
+                        <i class="fa fa-times" aria-hidden="true"></i></button>
                     </div>`);
         reportroot.find('.modal-body').addClass('p-0');
         reportroot.find('.modal-dialog').addClass('modal-xl').removeClass('modal-lg');

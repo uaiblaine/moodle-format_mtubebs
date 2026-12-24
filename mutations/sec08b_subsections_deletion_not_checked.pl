@@ -1,2 +1,2 @@
-# A subsection whose module is being deleted is listed.
-s~if \(\$subsection->deletioninprogress \|\| !~if (!~;
+# A subsection being deleted is listed.
+s~return !\$cm->deletioninprogress && \$format->is_section_visible~return \$format->is_section_visible~;

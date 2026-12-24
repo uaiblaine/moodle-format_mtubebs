@@ -140,6 +140,13 @@ a fork, so neither CAMP nor the Marketplace publishes it under our name.
   learner's script reads goes into that list (external audit SEC-02).
 - **Every value from outside is escaped before a toast.** `core/toast` prints HTML and `getString()`
   fills `{$a}` as given: use `amd/src/escape.js`; `tests/output/client_sinks_test.php` scans for it.
+- **`format_mtubebs_is_section_listed()` decides which sections the page and its service show**: core's
+  `is_section_visible()` passes a subsection shown inside a hidden section.
+- **`get_format_options()` returns the two editable labels as stored**, because the settings dialogue saves
+  what it shows; whatever prints them goes through `format_mtubebs_format_labels()`.
+- **In `ui.js` only the latest `renderSectionContent()` call draws**: anything added after an `await` there
+  asks `outdated()` first. After a manual completion the menu comes from `refreshSectionList()` (the section
+  service with `listonly`), which logs no view and leaves the focus where it is.
 - `format.php` calls `mod_interactivevideo` functions: require its `lib.php`, nothing else loads it
   on a course without an interactive video.
 

@@ -1032,6 +1032,12 @@ li.activity.modtype_interactivevideo:has(:is(.card-tiny, .card-small, .card-medi
     transition: all 0.3s ease-in-out;
 }
 
+#page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper:focus-visible,
+#page-course-view-mtubebs:where(.format-mtubebs) #header-v .video-wrapper:focus-visible {
+    outline: 3px solid var(--bs-white);
+    outline-offset: -3px;
+}
+
 #page-course-view-mtubebs:where(.format-mtubebs) #sidemenu .video-wrapper:hover {
     background: rgba(0, 0, 0, 0.4);
     transition: all 0.3s ease-in-out;

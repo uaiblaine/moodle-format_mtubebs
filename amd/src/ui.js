@@ -72,7 +72,12 @@ const activateTooltips = (target) => {
     }
     // First destroy all tooltips.
     target.find(TOOLTIP_TRIGGER_SELECTOR).each(function() {
+        // Bootstrap puts the title it started with back: one written since then is the one to show.
+        const title = this.getAttribute('title');
         disposeTooltip($(this));
+        if (title) {
+            this.setAttribute('title', title);
+        }
     });
     target.find(TOOLTIP_TRIGGER_SELECTOR).each(function() {
         Tooltip.getOrCreateInstance(this, {
@@ -173,6 +178,30 @@ const bindTooltipClickCleanup = () => {
     }, true);
 };
 
+/** @type {Number} Number of the latest section request: an answer to an earlier one is not drawn. */
+let sectionrequest = 0;
+
+/** @type {Object|null} The section last asked for, whether or not it was shown. */
+let lastrequested = null;
+
+/** @type {Object|null} The section being switched to, until it is shown or its request fails. */
+let pendingswitch = null;
+
+/** @type {Number} Number of the latest request for the section list alone. */
+let listrequest = 0;
+
+/**
+ * Tell assistive technology whether what a toggle opens is open.
+ *
+ * The sidebar and the bottom bar carry the same toggles under the same id, which `#id` finds only once.
+ *
+ * @param {String} id The id of the toggles.
+ * @param {Boolean} expanded Whether it is open.
+ */
+const setExpanded = (id, expanded) => {
+    $(`[id="${id}"]`).attr('aria-expanded', expanded ? 'true' : 'false');
+};
+
 /** Must match the transition duration on #sidemenu-wrapper in styles.css. */
 const SIDEINFO_SLIDE_MS = 300;
 
@@ -189,6 +218,7 @@ const SIDEINFO_SLIDE_MS = 300;
  */
 const collapseSideInfo = (animated, done) => {
     const panel = elems.sidemenuwrapper;
+    setExpanded('sideinfo-toggle', false);
 
     if (!animated) {
         panel.addClass('mtubebs-collapsed hide');
@@ -212,6 +242,7 @@ const collapseSideInfo = (animated, done) => {
  */
 const expandSideInfo = () => {
     const panel = elems.sidemenuwrapper;
+    setExpanded('sideinfo-toggle', true);
     panel.removeClass('hide');
 
     // Force a reflow between dropping display:none and dropping the transform, so the
@@ -267,6 +298,8 @@ const init = async(nodes) => {
         collapseSideInfo(false);
     }
 
+    setExpanded('sideinfo-toggle', !elems.sidemenuwrapper.hasClass('hide'));
+
     // Show #content-wrapper.
     elems.body.addClass('theme-' + M.cfg.theme + ' mtubebs-ready');
 
@@ -284,19 +317,23 @@ const init = async(nodes) => {
     });
 
     // Handle secondary menu toggle.
+    const setSecondaryMenu = (open) => {
+        $('#secondarymenu-side').toggleClass('show', open);
+        setExpanded('secondarymenu-toggle', open);
+    };
     $(document).on('click', '#secondarymenu-toggle', function(e) {
         e.preventDefault();
         let $secondmenu = $('#secondarymenu-side');
         if ($secondmenu.hasClass('show')) {
-            $secondmenu.removeClass('show');
+            setSecondaryMenu(false);
             elems.backdrop.hide();
         } else {
-            $secondmenu.addClass('show');
+            setSecondaryMenu(true);
             elems.backdrop.show();
 
             $(document).off('click.secondarymenu');
             $(document).one('click.secondarymenu', function() {
-                $secondmenu.removeClass('show');
+                setSecondaryMenu(false);
                 elems.backdrop.hide();
             });
         }
@@ -475,33 +512,39 @@ const init = async(nodes) => {
 
     elems.backdrop.on('click', function(e) {
         e.preventDefault();
-        $('#secondarymenu-side').removeClass('show');
+        setSecondaryMenu(false);
         collapseSideInfo(false);
         $(this).hide();
     });
 
     $(document).on('click', '#refresh-section', function(e) {
         e.preventDefault();
+        // Nothing has been shown yet when the first request failed: ask for the same section again.
+        const sectioninfo = window.MTubeBs.activesection ?? lastrequested;
+        if (!sectioninfo) {
+            // A course with no section to show.
+            return;
+        }
         elems.pageprogress.show();
-        window.MTubeBs.updatesection = false;
-        renderSectionContent(window.MTubeBs.activesection, false);
+        renderSectionContent({...sectioninfo}, false);
     });
 
     $(document).on('click', '#previous-section, #next-section', function(e) {
         e.preventDefault();
-        window.MTubeBs.updatesection = false;
         let target = $(this).attr('data-target');
         elems.header.find(`button[data-section="${target}"]`).first().trigger('click');
     });
 
     $(document).on('click', '#more-toggle', function(e) {
         e.preventDefault();
+        setExpanded('more-toggle', !$('#more-menu').is(':visible'));
         $('#more-menu').fadeToggle(300);
         // Hide on click outside and not the more-toggle
         $(document).one('click.more', function(e) {
             if ($(e.target).closest('#more-toggle').length) {
                 return;
             }
+            setExpanded('more-toggle', false);
             $('#more-menu').fadeOut(300);
         });
     });
@@ -640,22 +683,70 @@ const renderSectionNav = async(sectionid) => {
 };
 
 /**
+ * Keep the sections of the menu: the general section and the subsections are not in it.
+ *
+ * @param {Array} sections The sections the service lists.
+ */
+const setValidSections = (sections) => {
+    window.MTubeBs.validsections = sections.filter(x => x.section != 0 && !x.isdelegated);
+};
+
+/**
+ * Bring the section menu up to date, such as after an activity was marked as done, without touching the
+ * section on screen or the focus in it.
+ */
+export const refreshSectionList = async() => {
+    const request = ++listrequest;
+    const section = sectionrequest;
+    let content;
+    try {
+        content = await callWebservice([{
+            methodname: 'format_mtubebs_get_section_html',
+            args: {courseid: M.cfg.courseId, listonly: true},
+        }]);
+    } catch (e) {
+        // What the learner did is saved: the menu follows with the next section.
+        window.console.error(e);
+        return;
+    }
+    if (request !== listrequest || section !== sectionrequest) {
+        // A newer list was asked for, alone or with a section.
+        return;
+    }
+    setValidSections(JSON.parse(content.data).sections);
+    await renderSectionNav(window.MTubeBs.activesection?.sectionid);
+    activateTooltips(elems.headerwrapper);
+};
+
+/**
  * Show a section.
+ *
+ * Only the latest call draws: the answer to an earlier one, whenever it arrives, is dropped.
  *
  * @param {Object} sectioninfo
  * @param {Number|String} [sectioninfo.sectionid] Section id.
  * @param {Number|String} [sectioninfo.section] Section number.
  * @param {Number|String} [sectioninfo.cmid] Show the section of this activity instead.
  * @param {Boolean} [forceupdate] Refresh in place, without animation or a new address.
- * @return {Promise<Boolean>} Whether there was something to show.
+ * @return {Promise<Boolean>} Whether there was something to show, or a later call took over.
  */
 export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
+    if (forceupdate && pendingswitch) {
+        // A refresh is of the section on screen. While another one is on its way, that one is asked for again.
+        sectioninfo = {...pendingswitch};
+        forceupdate = false;
+    }
+    const request = ++sectionrequest;
+    const outdated = () => request !== sectionrequest;
+    lastrequested = {...sectioninfo};
+    if (!forceupdate) {
+        pendingswitch = lastrequested;
+    }
+
     let {section, sectionid} = sectioninfo;
     let courseid = M.cfg.courseId;
-    if (forceupdate) {
-        window.MTubeBs.updatesection = true;
-    }
-    sectioninfo.updatesection = window.MTubeBs.updatesection;
+    window.MTubeBs.updatesection = forceupdate;
+    sectioninfo.updatesection = forceupdate;
     dispatchEvent('section:change', sectioninfo);
 
     // Get section html. A value that is not a whole number is left out, so the service uses its default.
@@ -672,7 +763,11 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
             args,
         }]);
     } catch (e) {
+        if (outdated()) {
+            return true;
+        }
         notifyError(e);
+        pendingswitch = null;
         window.MTubeBs.updatesection = false;
         elems.pageprogress.hide();
         return false;
@@ -680,9 +775,13 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
 
     content = JSON.parse(content.data || '{}');
     refreshAffectedSidemenu(content.section0state);
+    if (outdated()) {
+        return true;
+    }
 
     if (sectioninfo.cmid) {
         if (!content.sectionid) {
+            pendingswitch = null;
             return false;
         }
         sectionid = content.sectionid;
@@ -691,10 +790,14 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
     }
 
     // Render header.
-    let validsections = content.sections.filter(x => x.section != 0 && !x.isdelegated);
-    window.MTubeBs.validsections = validsections;
+    setValidSections(content.sections);
+    const validsections = window.MTubeBs.validsections;
 
     await renderSectionNav(sectionid);
+    if (outdated()) {
+        return true;
+    }
+    pendingswitch = null;
 
     let thissection = validsections.find(x => x.id == sectionid);
     sectioninfo.sectionid = thissection?.id ?? -1;
@@ -703,21 +806,21 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
     // Replace the section content.
     elems.sectioncontent.attr('data-section', thissection?.section ?? -1);
 
-    elems.sectioncontent.animate({opacity: 0}, window.MTubeBs.updatesection ? 0 : 300, function() {
+    elems.sectioncontent.animate({opacity: 0}, forceupdate ? 0 : 300, function() {
         // Section header.
         disposeBootstrapIn($('.sectionheader-card').add(this));
         $('.sectionheader-card').remove();
         elems.sectioncontent.before(content.sectionhead);
 
         $(this).html(content.html);
-        $(this).animate({opacity: 1}, window.MTubeBs.updatesection ? 0 : 300);
+        $(this).animate({opacity: 1}, forceupdate ? 0 : 300);
         notifyFilter($(this));
         $(this).show();
         dispatchEvent('section:changed', window.MTubeBs.activesection);
     });
 
     // Update the url to include section=section.
-    if (!window.MTubeBs.updatesection) {
+    if (!forceupdate) {
         const url = new URL(M.cfg.wwwroot + '/course/view.php?id=' + courseid);
         url.searchParams.delete('section');
         url.searchParams.set('sectionid', section == -1 ? 0 : sectionid);
@@ -729,8 +832,10 @@ export const renderSectionContent = async(sectioninfo, forceupdate = false) => {
     }
 
     $('#iframecontent').removeClass('d-none');
-    elems.pageprogress.hide();
-    window.MTubeBs.updatesection = false;
+    if (!outdated()) {
+        elems.pageprogress.hide();
+        window.MTubeBs.updatesection = false;
+    }
 
     require(['core_courseformat/local/content', 'core/showmore', 'format_mtubebs/manual_completion_toggle'],
         function(component, showmore, toggle) {
@@ -875,6 +980,7 @@ const UI = {
     formatoptions,
     delay,
     renderSectionContent,
+    refreshSectionList,
 };
 
 export default UI;
