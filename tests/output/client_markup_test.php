@@ -116,4 +116,26 @@ final class client_markup_test extends \advanced_testcase {
         $this->assertSame(2, substr_count($source, 'dayTimestamp: duedate,'));
         $this->assertStringNotContainsString('new Date(', $source);
     }
+
+    /**
+     * The buttons of the section header get a new title with every list of sections: the tooltips are renewed
+     * after each, and show the title written last, not the one Bootstrap puts back when it disposes a tooltip.
+     */
+    public function test_tooltips_follow_the_section_list(): void {
+        $source = $this->files('amd/src', 'js')['amd/src/ui.js'];
+        $body = function (string $name) use ($source): string {
+            $this->assertSame(1, preg_match("~^(?:export )?const $name = [^\n]*\{\n(.*?)^\};$~ms", $source, $match), $name);
+            return $match[1];
+        };
+
+        $this->assertMatchesRegularExpression(
+            '~await renderSectionNav\([^;]*\);\s*activateTooltips\(elems\.headerwrapper\);~',
+            $body('refreshSectionList')
+        );
+        $this->assertMatchesRegularExpression(
+            '~const title = this\.getAttribute\(\'title\'\);\s*disposeTooltip\(\$\(this\)\);'
+                . '\s*if \(title\) \{\s*this\.setAttribute\(\'title\', title\);~',
+            $body('activateTooltips')
+        );
+    }
 }

@@ -72,7 +72,12 @@ const activateTooltips = (target) => {
     }
     // First destroy all tooltips.
     target.find(TOOLTIP_TRIGGER_SELECTOR).each(function() {
+        // Bootstrap puts the title it started with back: one written since then is the one to show.
+        const title = this.getAttribute('title');
         disposeTooltip($(this));
+        if (title) {
+            this.setAttribute('title', title);
+        }
     });
     target.find(TOOLTIP_TRIGGER_SELECTOR).each(function() {
         Tooltip.getOrCreateInstance(this, {
@@ -710,6 +715,7 @@ export const refreshSectionList = async() => {
     }
     setValidSections(JSON.parse(content.data).sections);
     await renderSectionNav(window.MTubeBs.activesection?.sectionid);
+    activateTooltips(elems.headerwrapper);
 };
 
 /**

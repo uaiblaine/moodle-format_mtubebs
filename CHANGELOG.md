@@ -49,6 +49,8 @@ Found by the audit of December 2026 (version 2026122400).
 - A slower answer for a section chosen earlier no longer replaces the section chosen last, and a refresh
   during a change of section does not bring the previous one back.
 - The section menu shows a section as completed, or no longer, as soon as an activity is ticked.
+- The tooltips of the "Next" and "Previous" buttons name the sections around the one on screen: after a change
+  of section they went on naming those around the first one shown.
 - The refresh button works after a first load that failed.
 - A subsection shown inside a hidden section is neither listed nor opened by the section service, as on the
   course page.
