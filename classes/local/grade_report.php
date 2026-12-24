@@ -115,8 +115,11 @@ class grade_report {
         $html = '';
         $reportcontainerid = '';
 
+        // As core's user report: the active group limits whoever may view the grades of the whole course, never
+        // a learner's own report. With visible groups a learner in no group still has an active one.
+        $limitedtogroup = $userid != $USER->id && has_capability('moodle/grade:viewall', $context);
         $currentgroup = groups_get_course_group($course);
-        if ($currentgroup && !groups_is_member($currentgroup, $userid)) {
+        if ($limitedtogroup && $currentgroup && !groups_is_member($currentgroup, $userid)) {
             $html = $OUTPUT->notification(get_string('groupusernotmember', 'error'), 'warning', false);
             return [
                 'html' => $html,

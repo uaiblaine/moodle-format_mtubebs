@@ -38,11 +38,13 @@ Example context (json):
         </button>
         {{/caneditimage}}
         {{#course.video}}
-        <div class="video-wrapper position-absolute w-100 h-100 top-0 start-0 d-flex justify-content-center align-items-center"
-             data-type="{{course.videotype}}"
-             data-url="{{course.video}}">
+        <button type="button"
+                class="video-wrapper border-0 p-0 bg-transparent position-absolute w-100 h-100 top-0 start-0 d-flex justify-content-center align-items-center"
+                aria-label="{{#str}}playcoursevideo, format_mtubebs{{/str}}"
+                data-type="{{course.videotype}}"
+                data-url="{{course.video}}">
             <i class="fa fa-play" aria-hidden="true"></i>
-        </div>
+        </button>
     {{/course.video}}
 </div>
 {{/options.showcourseimage}}

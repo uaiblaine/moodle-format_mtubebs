@@ -44,6 +44,12 @@ class get_section_html extends external_api {
             'sectionid' => new external_value(PARAM_INT, 'Section id, 0 to use the section number', VALUE_DEFAULT, 0),
             'sectionnum' => new external_value(PARAM_INT, 'Section number, -1 for none', VALUE_DEFAULT, -1),
             'cmid' => new external_value(PARAM_INT, 'Show the section of this activity instead, 0 for none', VALUE_DEFAULT, 0),
+            'listonly' => new external_value(
+                PARAM_BOOL,
+                'Return the section list alone, without showing a section',
+                VALUE_DEFAULT,
+                false
+            ),
         ]);
     }
 
@@ -54,9 +60,10 @@ class get_section_html extends external_api {
      * @param int $sectionid Section id, 0 to use the section number.
      * @param int $sectionnum Section number, -1 for none.
      * @param int $cmid Show the section of this activity instead, 0 for none.
+     * @param bool $listonly Return the section list alone, without showing a section.
      * @return array
      */
-    public static function execute($courseid, $sectionid = 0, $sectionnum = -1, $cmid = 0) {
+    public static function execute($courseid, $sectionid = 0, $sectionnum = -1, $cmid = 0, $listonly = false) {
         global $CFG, $PAGE, $OUTPUT;
         // Parameter validation.
         $params = self::validate_parameters(self::execute_parameters(), [
@@ -64,6 +71,7 @@ class get_section_html extends external_api {
             'sectionid' => $sectionid,
             'sectionnum' => $sectionnum,
             'cmid' => $cmid,
+            'listonly' => $listonly,
         ]);
         $courseid = $params['courseid'];
         $sectionid = $params['sectionid'];
@@ -100,7 +108,7 @@ class get_section_html extends external_api {
         $sections = [];
         $sectioninfos = [];
         foreach (format_mtubebs_get_sectioninfo_sequence($course, $formatoptions) as $section) {
-            if ($format->is_section_visible($section)) {
+            if (format_mtubebs_is_section_listed($format, $section)) {
                 $sectioninfos[$section->id] = $section;
             } else {
                 continue;
@@ -124,6 +132,13 @@ class get_section_html extends external_api {
                 'hascompletion' => $summary->showcompletion,
                 'isempty' => $summary->isempty,
                 'showsectionnumber' => $formatoptions['showsectionnumber'] == 1,
+            ];
+        }
+
+        if ($params['listonly']) {
+            // The section menu alone: nothing is shown, so no view is logged and no section remembered.
+            return [
+                'data' => json_encode(['sections' => $sections]),
             ];
         }
 
@@ -154,8 +169,7 @@ class get_section_html extends external_api {
                 'name' => get_section_name($courseid, $section),
                 'visible' => $section->visible == 1,
                 'current' => ($section->section == $course->marker),
-                'currentsectionlabel' => $formatoptions['currentsectionlabel'] ?
-                    format_string($formatoptions['currentsectionlabel']) : get_string('current', 'format_mtubebs'),
+                'currentsectionlabel' => $format->get_section_highlighted_name(),
                 'showsectionnumber' => $formatoptions['showsectionnumber'] == 1,
             ]);
         }
