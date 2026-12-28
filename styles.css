@@ -91,6 +91,12 @@
     background-color: rgba(var(--bs-secondary-rgb), 0.5) !important;
 }
 
+/* Over a dark page half of that fill is a middle grey, on which neither the light nor the dark ink reads. */
+#page-course-view-mtubebs:where(.format-mtubebs)[data-bs-theme="dark"] .bg-secondary.text-dark,
+[data-bs-theme="dark"] #page-course-view-mtubebs:where(.format-mtubebs) .bg-secondary.text-dark {
+    background-color: rgb(var(--bs-secondary-rgb)) !important;
+}
+
 #page-course-view-mtubebs:where(.format-mtubebs)[data-bs-theme="dark"] .activity-item.hiddenactivity
 :is(.activityiconcontainer, .badge),
 [data-bs-theme="dark"] #page-course-view-mtubebs:where(.format-mtubebs) .activity-item.hiddenactivity
@@ -1650,8 +1656,10 @@ body:where(.format-mtubebs):not(:has(#more-menu .d-flex)) #more-menu-wrapper {
     color: #fff;
 }
 
-.format-mtubebs[data-bs-theme="dark"] .text-dark,
-[data-bs-theme="dark"] .format-mtubebs .text-dark {
+/* Dark text follows the mode, but not on an element whose own fill stays light in dark mode: core keeps .bg-secondary and
+   .bg-warning as they are and pairs them with .text-dark. */
+.format-mtubebs[data-bs-theme="dark"] .text-dark:not(:where(.bg-secondary, .bg-warning)),
+[data-bs-theme="dark"] .format-mtubebs .text-dark:not(:where(.bg-secondary, .bg-warning)) {
     color: var(--bs-body-color) !important;
 }
 
