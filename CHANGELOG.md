@@ -34,6 +34,12 @@ named `<upstream release>+uai.<N>`.
 
 ### Fixed
 
+- **In dark mode, labels with dark text on a light fill could not be read** ("Hidden from students" while
+  editing, a value chosen in the participants filter, amber cells): the format lightened all dark text, also
+  on the grey and amber fills that stay light, at 1.2:1 to 3:1. Those labels keep their dark text, and the
+  grey one is no longer half transparent on a dark course page: at least 6.7:1. Light mode is unchanged.
+  Pinned by `tests/dark_label_test.php`.
+
 Found by the audit of December 2026 (version 2026122400).
 
 - Deadlines panel: events were grouped by the UTC date, so west of UTC every heading showed the day before
